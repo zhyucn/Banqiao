@@ -277,7 +277,7 @@ Banqiao/
 │   │       ├── posts.php  # 后台文章列表：状态/搜索筛选、分页和操作。
 │   │       ├── security.php  # 安全中心视图：验证码、IP 地区限制、调试模式与修改密码。
 │   │       ├── settings-features.php  # 功能设置：SEO/伪静态/Sitemap、Gravatar 源、友情链接与评论安全邮件布局。
-│   │       ├── settings-mail.php  # 自动回复邮件卡片：SMTP、POP3/IMAP、连接测试与可编辑 HTML 模板。
+│   │       ├── settings-mail.php  # 自动回复邮件卡片：SMTP、POP3/IMAP、连接测试、可编辑 HTML 模板与预览弹窗。
 │   │       ├── settings-style.php  # 样式设置：日历与标签样式、Logo/背景、配色、玻璃效果与实时预览。
 │   │       ├── settings.php  # 站点设置：站点信息、作者资料、显示互动和页脚。
 │   │       └── tags.php  # 后台标签列表与标签编辑表单。
@@ -892,8 +892,8 @@ try {
 ### 12.6 评论自动邮件回复
 
 - 后台在“站点设置 → 功能 → 评论安全与邮件”配置 SMTP 发信服务器、端口、加密方式、用户名、密码、发件人邮箱与名称；访问 `POST /admin/settings/features/mail/test` 可使用已保存设置测试 SMTP、POP3 或 IMAP 连接。
-- 自动回复由 `CommentMailer` 在评论成功写入数据库后触发；只有 `mail_reply_enabled=1`、评论者填写有效邮箱且勾选“邮件回复”才发送。`Mailer` 使用纯 PHP Socket，支持 SSL、STARTTLS、AUTH PLAIN/LOGIN，并添加 `Auto-Submitted: auto-replied` 与 `X-Auto-Response-Suppress: All`。
-- 邮件主题与 HTML 模板可在后台编辑，支持 `{site_title}`、`{site_url}`、`{comment_author}`、`{comment_content}`、`{comment_status}`、`{post_title}`、`{post_url}`、`{year}` 占位符；HTML 中用户内容会转义后渲染，评论内容换行转为 `<br>`。
+- 自动回复由 `CommentMailer` 在评论成功写入数据库后触发；只有 `mail_reply_enabled=1`、评论者填写有效邮箱且勾选“接收邮件回复”才发送。访客输入邮箱后，该开关才会出现在提交评论按钮旁；取消勾选或清空邮箱时不发送。`Mailer` 使用纯 PHP Socket，支持 SSL、STARTTLS、AUTH PLAIN/LOGIN，并添加 `Auto-Submitted: auto-replied` 与 `X-Auto-Response-Suppress: All`。
+- 邮件主题与 HTML 模板可在后台编辑，支持 `{site_title}`、`{site_url}`、`{comment_author}`、`{comment_content}`、`{comment_status}`、`{post_title}`、`{post_url}`、`{year}` 占位符；HTML 中用户内容会转义后渲染，评论内容换行转为 `<br>`。模板旁的“预览模板”使用当前未保存内容和示例占位数据，在沙箱 iframe 中展示效果。
 - `MailboxClient` 提供 POP3 与 IMAP 收信连接测试（纯 Socket，不依赖 PHP `imap` 扩展）；自动回复发信始终通过 SMTP。SMTP 与收信密码保存在 `settings` 表，不在后台页面回显。
 
 ### 12.7 其他网络边界

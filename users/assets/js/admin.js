@@ -1130,6 +1130,67 @@
         });
     }
 
+    function enableMailTemplatePreview() {
+        var button = document.querySelector('[data-mail-template-preview]');
+        var dialog = document.getElementById('mail-template-preview');
+        var textarea = document.getElementById('setting-mail-reply-body');
+        var frame = dialog ? dialog.querySelector('[data-mail-template-preview-frame]') : null;
+        if (!button || !dialog || !textarea || !frame) {
+            return;
+        }
+        var escapeHtml = function (value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
+        var render = function (template) {
+            return template.replace(/\{(site_title|site_url|comment_author|comment_content|comment_status|post_title|post_url|year)\}/g, function (token) {
+                var key = token.slice(1, -1).replace(/_/g, '-');
+                var value = dialog.getAttribute('data-sample-' + key);
+                var rendered = escapeHtml(value === null ? '' : value);
+                if (key === 'comment-content') {
+                    rendered = rendered.replace(/\r?\n/g, '<br>');
+                }
+                return rendered;
+            });
+        };
+        var close = function () {
+            if (typeof dialog.close === 'function') {
+                dialog.close();
+            } else {
+                dialog.removeAttribute('open');
+            }
+        };
+        button.addEventListener('click', function () {
+            var rendered = render(textarea.value);
+            if (rendered.trim() === '') {
+                rendered = '<!DOCTYPE html><html lang="zh-CN"><body style="margin:0;padding:28px;background:#f1f6f3;color:#52685f;font-family:Arial,sans-serif;"><p>模板为空，请输入邮件 HTML 后预览。</p></body></html>';
+            }
+            frame.setAttribute('srcdoc', rendered);
+            if (typeof dialog.showModal === 'function') {
+                if (!dialog.open) {
+                    dialog.showModal();
+                }
+            } else {
+                dialog.setAttribute('open', '');
+            }
+        });
+        Array.prototype.forEach.call(dialog.querySelectorAll('[data-mail-template-preview-close]'), function (closeButton) {
+            closeButton.addEventListener('click', close);
+        });
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) {
+                close();
+            }
+        });
+        dialog.addEventListener('close', function () {
+            button.focus({ preventScroll: true });
+        });
+    }
+
     enableAvatarFallback();
     enableRangeOutputs();
     enableLevers();
@@ -1144,5 +1205,6 @@
     enablePostTagPicker();
     enablePostStatusPreview();
     enablePostDatePickers();
+    enableMailTemplatePreview();
     initializeEditor();
 }());

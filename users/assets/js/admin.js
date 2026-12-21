@@ -171,6 +171,23 @@
             editor.on('text-change', syncValue);
             syncValue();
 
+            var editorCard = host.closest ? host.closest('.admin-card') : null;
+            if (editorCard && typeof MutationObserver === 'function') {
+                var syncFullscreenState = function () {
+                    var isFullscreen = host.classList.contains('fullscreen');
+                    editorCard.classList.toggle('editor-fullscreen-active', isFullscreen);
+                    if (isFullscreen) {
+                        // 卡片恢复为普通包含块后，让编辑器重新测量工具栏高度并更新全屏偏移。
+                        window.dispatchEvent(new Event('resize'));
+                    }
+                };
+                new MutationObserver(syncFullscreenState).observe(host, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+                syncFullscreenState();
+            }
+
             host.classList.add('is-ready');
             fallback.hidden = true;
             fallback.required = false;

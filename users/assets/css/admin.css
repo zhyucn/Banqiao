@@ -1842,6 +1842,11 @@ a {
     border-radius: 8px;
 }
 
+.tiny-editor-shell .ql-toolbar.ql-snow button svg {
+    width: 18px;
+    height: 18px;
+}
+
 .tiny-editor-shell .ql-toolbar.ql-snow button,
 .tiny-editor-shell .ql-toolbar.ql-snow .ql-picker-label,
 .tiny-editor-shell .ql-toolbar.ql-snow .ql-picker-item {
@@ -1909,6 +1914,31 @@ a {
     font-family: var(--font-serif);
     font-size: 24px;
     font-weight: 500;
+}
+
+/* 全屏编辑时移除卡片的 backdrop-filter，避免其成为 fixed 元素的包含块。 */
+.admin-card.editor-fullscreen-active {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.tiny-editor-shell .ql-toolbar.ql-snow.fullscreen,
+.tiny-editor-shell .ql-container.ql-snow.fullscreen {
+    border-radius: 0;
+}
+
+.tiny-editor-shell .ql-toolbar.ql-snow.fullscreen {
+    z-index: 111;
+}
+
+.tiny-editor-shell .ql-container.ql-snow.fullscreen {
+    z-index: 110;
+}
+
+.tiny-editor-shell .ql-container.fullscreen .ql-editor {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
 }
 
 .editor-actions-card {

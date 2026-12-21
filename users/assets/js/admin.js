@@ -221,7 +221,18 @@
             if (!tabs.length) {
                 return;
             }
+            var clearFlashes = function () {
+                var flashRoot = form || document;
+                var flashes = flashRoot.querySelectorAll('.form-actions-flashes, .admin-link-flashes');
+                Array.prototype.forEach.call(flashes, function (flash) {
+                    if (flash.parentNode) {
+                        flash.parentNode.removeChild(flash);
+                    }
+                });
+            };
             var activate = function (name, updateHistory, focusTab) {
+                var previous = tabList.querySelector('[data-settings-tab].is-active');
+                var previousName = previous ? previous.getAttribute('data-settings-tab') : '';
                 var selected = null;
                 Array.prototype.forEach.call(tabs, function (tab) {
                     var active = tab.getAttribute('data-settings-tab') === name;
@@ -233,6 +244,9 @@
                 });
                 if (!selected) {
                     return;
+                }
+                if (name !== previousName) {
+                    clearFlashes();
                 }
                 var panels = document.querySelectorAll('[data-tab-panel]');
                 Array.prototype.forEach.call(panels, function (panel) {

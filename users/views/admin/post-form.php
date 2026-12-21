@@ -102,11 +102,17 @@ foreach ($errors as $error) {
                     <h2>发布设置</h2>
                 </header>
                 <div class="form-field">
-                    <label for="post-status">文章状态</label>
-                    <select id="post-status" name="status">
-                        <option value="draft"<?= $selectedStatus === 'draft' ? ' selected' : '' ?>>草稿 · 仅自己可见</option>
-                        <option value="published"<?= $selectedStatus === 'published' ? ' selected' : '' ?>>发布 · 公开展示</option>
-                    </select>
+                    <label id="post-status-label">文章状态</label>
+                    <div class="lever-control post-status-control" data-lever-control style="--lever-count: 2; --lever-index: <?= $selectedStatus === 'draft' ? 1 : 0 ?>;" role="radiogroup" aria-labelledby="post-status-label">
+                        <label class="lever-option">
+                            <input id="post-status-published" name="status" type="radio" value="published"<?= $selectedStatus === 'published' ? ' checked' : '' ?>>
+                            <span>发布</span>
+                        </label>
+                        <label class="lever-option">
+                            <input id="post-status-draft" name="status" type="radio" value="draft"<?= $selectedStatus === 'draft' ? ' checked' : '' ?>>
+                            <span>草稿</span>
+                        </label>
+                    </div>
                 </div>
                 <div class="form-field">
                     <label for="post-date">文章日期</label>

@@ -139,6 +139,26 @@ HTML;
     }
 
     /**
+     * 博主回复后，按原评论的邮箱和通知偏好发送回复通知。
+     *
+     * @param array<string, mixed> $reply
+     * @param array<string, mixed> $parent
+     * @param array<string, mixed> $post
+     * @return array{sent: bool, skipped: bool, error: string}
+     */
+    public static function sendForReply(array $reply, array $parent, array $post): array
+    {
+        if ((string) ($reply['status'] ?? '') !== 'approved') {
+            return ['sent' => false, 'skipped' => true, 'error' => ''];
+        }
+        $recipient = $parent;
+        $recipient['content'] = (string) ($reply['content'] ?? '');
+        $recipient['status'] = (string) ($reply['status'] ?? 'approved');
+
+        return self::sendForComment($recipient, $post);
+    }
+
+    /**
      * @param array<string, mixed> $comment
      * @param array<string, mixed> $post
      */

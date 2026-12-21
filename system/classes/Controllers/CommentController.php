@@ -36,9 +36,13 @@ final class CommentController
 
         $user = Auth::user();
         $parentId = post_int('parent_id');
-        if ($parentId !== null && CommentRepository::findApprovedOnPost($parentId, (int) $post['id']) === null) {
-            form_error('comment', '要回复的评论不存在或尚未公开。');
-            redirect($back);
+        $parentComment = null;
+        if ($parentId !== null) {
+            $parentComment = CommentRepository::findApprovedOnPost($parentId, (int) $post['id']);
+            if ($parentComment === null) {
+                form_error('comment', '要回复的评论不存在或尚未公开。');
+                redirect($back);
+            }
         }
         $old = [
             'author_name' => post_str('author_name'),
@@ -128,12 +132,17 @@ final class CommentController
         $comment['id'] = CommentRepository::create($comment);
         unset($_SESSION['_comment_old']);
 
-        if ($comment['notify_reply'] === 1) {
+        if (
+            $parentComment !== null
+            && $user !== null
+            && Auth::isAdminRole($user)
+            && $status === 'approved'
+        ) {
             try {
-                CommentMailer::sendForComment($comment, $post);
+                CommentMailer::sendForReply($comment, $parentComment, $post);
             } catch (\Throwable $exception) {
-                CommentRepository::markEmailReplyFailed((int) $comment['id'], $exception->getMessage());
-                banqiao_log('Comment reply email #' . (int) $comment['id'] . ' failed: ' . $exception->getMessage());
+                CommentRepository::markEmailReplyFailed((int) $parentComment['id'], $exception->getMessage());
+                banqiao_log('Comment reply email #' . (int) $parentComment['id'] . ' failed: ' . $exception->getMessage());
             }
         }
 

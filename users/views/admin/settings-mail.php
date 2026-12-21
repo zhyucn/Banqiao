@@ -19,12 +19,7 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
             <h2 id="settings-mail-reply-title">邮件自动回复</h2>
         </div>
     </header>
-    <p class="settings-card-desc">评论成功提交后，只有访客填写邮箱并主动勾选“接收回复邮件通知”，才会通过发信服务器（SMTP）自动发送回复邮件。发信服务器与收信服务器都在下方配置；收信服务器用于 POP3 / IMAP 连接测试。</p>
-    <nav class="mail-settings-nav" aria-label="邮件服务器配置快速跳转">
-        <a href="#mail-smtp-settings">发信服务器（SMTP）</a>
-        <a href="#mail-inbox-settings">收信服务器（POP3 / IMAP）</a>
-        <a href="#mail-reply-content">回复邮件内容</a>
-    </nav>
+    <p class="settings-card-desc">只有博主回复已通过审核、填写了邮箱且允许接收通知的评论时，才会通过发信服务器（SMTP）发送回复通知；普通评论提交和审核通过不会发送邮件。发信服务器与收信服务器都在下方配置；收信服务器用于 POP3 / IMAP 连接测试。</p>
 
     <div class="feature-options">
         <div class="form-field form-field-wide">
@@ -32,7 +27,7 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
                 <input id="setting-mail-reply-enabled" name="mail_reply_enabled" type="checkbox" value="1"<?= $settings['mail_reply_enabled'] === '1' ? ' checked' : '' ?>>
                 <label for="setting-mail-reply-enabled">
                     <strong>启用评论自动邮件回复</strong>
-                    <small>发信使用下方发信服务器（SMTP）配置；未填写邮箱或访客未勾选“接收回复邮件通知”时不会发送。</small>
+                    <small>博主回复后，仅对填写了邮箱且勾选“接收回复邮件通知”的原评论发送；普通提交和审核通过不会发送。</small>
                 </label>
             </div>
         </div>
@@ -146,7 +141,7 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
                     <button class="admin-button admin-button-ghost admin-button-small mail-template-preview-button" type="button" data-mail-template-preview aria-haspopup="dialog" aria-controls="mail-template-preview"><?= icon('eye') ?>预览模板</button>
                 </div>
                 <textarea id="setting-mail-reply-body" name="mail_reply_body" rows="12" maxlength="16000" spellcheck="false" class="mail-template-editor"><?= e($settings['mail_reply_body']) ?></textarea>
-                <small class="form-help">可用占位符：<code>{site_title}</code>、<code>{site_url}</code>、<code>{comment_author}</code>、<code>{comment_content}</code>、<code>{comment_status}</code>、<code>{post_title}</code>、<code>{post_url}</code>、<code>{year}</code>。支持 HTML 与内联 CSS，保存后立即生效。</small>
+                <small class="form-help">可用占位符：<code>{site_title}</code>、<code>{site_url}</code>、<code>{comment_author}</code>、<code>{comment_content}</code>、<code>{comment_status}</code>、<code>{post_title}</code>、<code>{post_url}</code>、<code>{year}</code>。发送博主回复通知时，<code>{comment_author}</code> 为原评论者，<code>{comment_content}</code> 为博主回复内容。支持 HTML 与内联 CSS，保存后立即生效。</small>
             </div>
         </div>
     </div>

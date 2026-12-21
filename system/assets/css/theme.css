@@ -2703,10 +2703,6 @@ a.meta-category:hover {
     cursor: pointer;
 }
 
-.comment-mail-opt[hidden] {
-    display: none;
-}
-
 .comment-mail-opt-submit {
     font-size: 11px;
 }

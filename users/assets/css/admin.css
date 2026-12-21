@@ -4405,9 +4405,50 @@ kbd {
     align-items: center;
     gap: 6px;
     margin-top: 9px;
+    scroll-margin-top: 18px;
     color: var(--faint);
     font-size: 9.5px;
     line-height: 1.5;
+}
+
+.mail-test-feedback {
+    display: flex;
+    flex: 1 1 180px;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    margin: 2px 0 0;
+    padding: 6px 9px;
+    border: 1px solid rgba(78, 126, 108, 0.18);
+    border-radius: 8px;
+    color: var(--sage-deep);
+    background: rgba(232, 245, 238, 0.72);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.mail-test-feedback::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 0 3px rgba(78, 126, 108, 0.12);
+}
+
+.mail-test-feedback-error {
+    border-color: rgba(181, 91, 78, 0.2);
+    color: #793c33;
+    background: rgba(255, 240, 235, 0.72);
+}
+
+.mail-test-feedback-error::before {
+    background: #b55b4e;
+    box-shadow: 0 0 0 3px rgba(181, 91, 78, 0.12);
 }
 
 .friend-links-workspace {

@@ -17,9 +17,13 @@ use Banqiao\System\PseudoStatic;
 $flashes = $flashes ?? [];
 $settingsFlashes = [];
 $linkFlashes = [];
+$mailTestFlashes = ['smtp' => [], 'pop3' => [], 'imap' => []];
 foreach ($flashes as $flash) {
-    if (($flash['placement'] ?? '') === 'friend-links') {
+    $placement = (string) ($flash['placement'] ?? '');
+    if ($placement === 'friend-links') {
         $linkFlashes[] = $flash;
+    } elseif (preg_match('/^mail-test-(smtp|pop3|imap)$/', $placement, $mailMatch) === 1) {
+        $mailTestFlashes[$mailMatch[1]][] = $flash;
     } else {
         $settingsFlashes[] = $flash;
     }

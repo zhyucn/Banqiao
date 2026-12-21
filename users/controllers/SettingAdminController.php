@@ -512,11 +512,11 @@ final class SettingAdminController extends AdminBaseController
             redirect('/admin/settings/features?tab=comments');
         }
         if (($result['ok'] ?? false) === true) {
-            flash('success', $label . ' 邮件连接测试成功。');
+            flash('success', $label . ' 邮件连接测试成功。', 'mail-test-' . $protocol);
         } else {
-            flash('error', $label . ' 邮件连接测试失败：' . (string) ($result['error'] ?? '未知错误'));
+            flash('error', $label . ' 邮件连接测试失败：' . (string) ($result['error'] ?? '未知错误'), 'mail-test-' . $protocol);
         }
-        redirect('/admin/settings/features?tab=comments');
+        redirect('/admin/settings/features?tab=comments#' . ($protocol === 'smtp' ? 'mail-test-smtp' : 'mail-test-inbox'));
     }
 
     public function style(): string

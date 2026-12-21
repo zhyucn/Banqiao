@@ -4,9 +4,12 @@
  * 站点设置 → 功能 → 评论安全与邮件：自动邮件回复设置。
  *
  * @var array<string, string> $settings
+ * @var array<string, list<array{type: string, message: string, placement?: string}>> $mailTestFlashes
  */
 
 declare(strict_types=1);
+
+$mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []];
 ?>
 
 <section class="admin-card feature-card settings-mail-card" id="settings-mail-reply" aria-labelledby="settings-mail-reply-title">
@@ -67,9 +70,12 @@ declare(strict_types=1);
                 <input id="setting-mail-from-name" name="mail_from_name" type="text" value="<?= e($settings['mail_from_name']) ?>" maxlength="80" placeholder="留空使用站点名称">
             </div>
         </div>
-        <div class="mail-test-row">
+        <div class="mail-test-row" id="mail-test-smtp">
             <span>使用已保存配置测试连接：</span>
             <button class="admin-button admin-button-ghost admin-button-small" type="submit" form="mail-connection-form" name="mail_test_protocol" value="smtp">测试 SMTP</button>
+            <?php foreach ($mailTestFlashes['smtp'] as $flash) : ?>
+                <p class="mail-test-feedback mail-test-feedback-<?= e((string) $flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e((string) $flash['message']) ?></p>
+            <?php endforeach; ?>
         </div>
     </div>
 
@@ -112,10 +118,13 @@ declare(strict_types=1);
                 <small class="form-help"><?= $settings['mail_inbox_password_set'] ? '已保存密码，留空不会覆盖。' : '保存后不会回显密码。' ?></small>
             </div>
         </div>
-        <div class="mail-test-row">
+        <div class="mail-test-row" id="mail-test-inbox">
             <span>使用已保存配置测试连接：</span>
             <button class="admin-button admin-button-ghost admin-button-small" type="submit" form="mail-connection-form" name="mail_test_protocol" value="pop3">测试 POP3</button>
             <button class="admin-button admin-button-ghost admin-button-small" type="submit" form="mail-connection-form" name="mail_test_protocol" value="imap">测试 IMAP</button>
+            <?php foreach (array_merge($mailTestFlashes['pop3'], $mailTestFlashes['imap']) as $flash) : ?>
+                <p class="mail-test-feedback mail-test-feedback-<?= e((string) $flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>"><?= e((string) $flash['message']) ?></p>
+            <?php endforeach; ?>
         </div>
     </div>
 

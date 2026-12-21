@@ -1519,6 +1519,54 @@ a {
     list-style: none;
 }
 
+.form-actions-flashes {
+    display: flex;
+    flex: 1 1 110px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.form-actions-flash {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    color: var(--sage-deep);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.form-actions-flash::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 0 3px rgba(78, 126, 108, 0.12);
+}
+
+.form-actions-flash-error {
+    color: #793c33;
+}
+
+.form-actions-flash-error::before {
+    background: #b55b4e;
+    box-shadow: 0 0 0 3px rgba(181, 91, 78, 0.12);
+}
+
+.form-actions-flash-warning {
+    color: #79523b;
+}
+
+.form-actions-flash-warning::before {
+    background: #c38862;
+    box-shadow: 0 0 0 3px rgba(195, 136, 98, 0.13);
+}
+
 .admin-form-card {
     padding: 22px 22px 24px;
 }

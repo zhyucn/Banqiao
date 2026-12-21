@@ -7,6 +7,7 @@
  * @var array<string, mixed>|null $editing
  * @var array<string, mixed> $form
  * @var list<string> $errors
+ * @var list<array{type: string, message: string}> $flashes
  */
 
 declare(strict_types=1);
@@ -108,6 +109,13 @@ $categoryFormAction = $isEditing
                             <li><?= e($error) ?></li>
                         <?php endforeach; ?>
                     </ul>
+                <?php endif; ?>
+                <?php if ($flashes !== []) : ?>
+                    <div class="form-actions-flashes" role="status" aria-live="polite">
+                        <?php foreach ($flashes as $flash) : ?>
+                            <p class="form-actions-flash form-actions-flash-<?= e((string) $flash['type']) ?>"><?= e((string) $flash['message']) ?></p>
+                        <?php endforeach; ?>
+                    </div>
                 <?php endif; ?>
             </div>
         </form>

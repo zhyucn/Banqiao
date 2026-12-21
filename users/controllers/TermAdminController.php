@@ -102,6 +102,7 @@ final class TermAdminController extends AdminBaseController
             'editing' => $editing,
             'form' => $form,
             'errors' => $errors,
+            'flashes' => take_flashes(),
         ], $editId === null ? '分类管理' : '编辑分类');
     }
 
@@ -202,6 +203,7 @@ final class TermAdminController extends AdminBaseController
             'editing' => $editing,
             'form' => $form,
             'errors' => $errors,
+            'flashes' => take_flashes(),
         ], $editId === null ? '标签管理' : '编辑标签');
     }
 

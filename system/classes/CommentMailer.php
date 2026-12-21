@@ -9,7 +9,9 @@ namespace Banqiao\System;
  */
 final class CommentMailer
 {
-    public const DEFAULT_SUBJECT = '感谢你的评论 - {site_title}';
+    public const DEFAULT_SUBJECT = '{reply_author} 回复了你的评论 - {site_title}';
+    public const LEGACY_DEFAULT_SUBJECT = '感谢你的评论 - {site_title}';
+    public const LEGACY_DEFAULT_BODY_SHA256 = '919e642e05577d7e423269746bc58a1b300331b2e8d3944720daf294d2495e65';
 
     public const DEFAULT_BODY = <<<'HTML'
 <!DOCTYPE html>
@@ -18,16 +20,16 @@ final class CommentMailer
   <div style="max-width:640px;margin:0 auto;overflow:hidden;border:1px solid #e1ece6;border-radius:16px;background:#ffffff;">
     <div style="padding:24px 28px;background:#315e50;color:#ffffff;">
       <div style="font-size:13px;letter-spacing:.08em;opacity:.8;">{site_title}</div>
-      <h1 style="margin:6px 0 0;font-size:22px;font-weight:600;">感谢你的评论</h1>
+      <h1 style="margin:6px 0 0;font-size:22px;font-weight:600;">{reply_author} 回复了你的评论</h1>
     </div>
     <div style="padding:26px 28px;font-size:15px;line-height:1.8;">
       <p style="margin:0 0 12px;">{comment_author}，你好：</p>
-      <p style="margin:0 0 18px;">感谢你阅读《<a style="color:#315e50;" href="{post_url}">{post_title}</a>》并留下评论。</p>
+      <p style="margin:0 0 14px;">你在《<a style="color:#315e50;" href="{post_url}">{post_title}</a>》留下的评论收到了新回复：</p>
+      <div style="margin:0 0 10px;padding:12px 16px;border-left:3px solid #d4e3da;background:#f7fbf9;color:#6b7e77;font-size:13px;line-height:1.7;"><span style="display:block;margin-bottom:4px;color:#8a9b94;font-size:12px;">你的原评论</span>{original_comment}</div>
       <blockquote style="margin:0 0 18px;padding:12px 16px;border-left:3px solid #9bb9aa;background:#f4faf7;color:#4d635b;">{comment_content}</blockquote>
-      <p style="margin:0 0 18px;">你的评论当前状态：{comment_status}。</p>
-      <p style="margin:0;"><a style="display:inline-block;padding:9px 18px;border-radius:999px;background:#4e7e6c;color:#ffffff;text-decoration:none;" href="{post_url}">查看文章</a></p>
+      <p style="margin:0;"><a style="display:inline-block;padding:9px 18px;border-radius:999px;background:#4e7e6c;color:#ffffff;text-decoration:none;" href="{post_url}">查看文章并继续交流</a></p>
     </div>
-    <div style="padding:16px 28px;color:#8a9b94;font-size:12px;line-height:1.6;background:#f7fbf9;">这是一封自动发送的邮件。<br>{site_title} · {site_url}</div>
+    <div style="padding:16px 28px;color:#8a9b94;font-size:12px;line-height:1.6;background:#f7fbf9;">这是一封博主回复通知邮件。<br>{site_title} · {site_url}</div>
   </div>
 </body>
 </html>
@@ -55,11 +57,13 @@ HTML;
     public const PLACEHOLDERS = [
         '{site_title}',
         '{site_url}',
-        '{comment_author}',
-        '{comment_content}',
-        '{comment_status}',
         '{post_title}',
         '{post_url}',
+        '{comment_author}',
+        '{comment_content}',
+        '{reply_author}',
+        '{original_comment}',
+        '{comment_status}',
         '{year}',
     ];
 
@@ -154,6 +158,8 @@ HTML;
         $recipient = $parent;
         $recipient['content'] = (string) ($reply['content'] ?? '');
         $recipient['status'] = (string) ($reply['status'] ?? 'approved');
+        $recipient['reply_author'] = (string) ($reply['author_name'] ?? '');
+        $recipient['original_comment'] = (string) ($parent['content'] ?? '');
 
         return self::sendForComment($recipient, $post);
     }
@@ -180,7 +186,7 @@ HTML;
     {
         $values = [];
         foreach (self::rawValues($comment, $post) as $key => $value) {
-            if ($key === '{comment_content}') {
+            if ($key === '{comment_content}' || $key === '{original_comment}') {
                 $values[$key] = nl2br(e($value), false);
             } else {
                 $values[$key] = e($value);
@@ -204,6 +210,8 @@ HTML;
             '{site_url}' => rtrim(BANQIAO_SITE_URL, '/') . '/',
             '{comment_author}' => (string) ($comment['author_name'] ?? ''),
             '{comment_content}' => (string) ($comment['content'] ?? ''),
+            '{reply_author}' => (string) ($comment['reply_author'] ?? ''),
+            '{original_comment}' => (string) ($comment['original_comment'] ?? ''),
             '{comment_status}' => $status === 'approved' ? '已发布' : '待审核',
             '{post_title}' => (string) ($post['title'] ?? ''),
             '{post_url}' => post_canonical_url($post),

@@ -1147,11 +1147,11 @@
                 .replace(/'/g, '&#039;');
         };
         var render = function (template) {
-            return template.replace(/\{(site_title|site_url|comment_author|comment_content|comment_status|post_title|post_url|year)\}/g, function (token) {
+            return template.replace(/\{(site_title|site_url|post_title|post_url|comment_author|comment_content|reply_author|original_comment|comment_status|year)\}/g, function (token) {
                 var key = token.slice(1, -1).replace(/_/g, '-');
                 var value = dialog.getAttribute('data-sample-' + key);
                 var rendered = escapeHtml(value === null ? '' : value);
-                if (key === 'comment-content') {
+                if (key === 'comment-content' || key === 'original-comment') {
                     rendered = rendered.replace(/\r?\n/g, '<br>');
                 }
                 return rendered;

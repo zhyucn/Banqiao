@@ -141,12 +141,27 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
                     <button class="admin-button admin-button-ghost admin-button-small mail-template-preview-button" type="button" data-mail-template-preview aria-haspopup="dialog" aria-controls="mail-template-preview"><?= icon('eye') ?>预览模板</button>
                 </div>
                 <textarea id="setting-mail-reply-body" name="mail_reply_body" rows="12" maxlength="16000" spellcheck="false" class="mail-template-editor"><?= e($settings['mail_reply_body']) ?></textarea>
-                <small class="form-help">可用占位符：<code>{site_title}</code>、<code>{site_url}</code>、<code>{comment_author}</code>、<code>{comment_content}</code>、<code>{comment_status}</code>、<code>{post_title}</code>、<code>{post_url}</code>、<code>{year}</code>。发送博主回复通知时，<code>{comment_author}</code> 为原评论者，<code>{comment_content}</code> 为博主回复内容。支持 HTML 与内联 CSS，保存后立即生效。</small>
+                <div class="mail-placeholder-guide">
+                    <p class="form-help">可用占位符（发送博主回复通知时使用）：</p>
+                    <dl class="mail-placeholder-list">
+                        <div><dt><code>{site_title}</code></dt><dd>站点名称</dd></div>
+                        <div><dt><code>{site_url}</code></dt><dd>站点首页地址</dd></div>
+                        <div><dt><code>{post_title}</code></dt><dd>文章标题</dd></div>
+                        <div><dt><code>{post_url}</code></dt><dd>文章地址</dd></div>
+                        <div><dt><code>{comment_author}</code></dt><dd>被回复的原评论者名称</dd></div>
+                        <div><dt><code>{comment_content}</code></dt><dd>博主的回复内容</dd></div>
+                        <div><dt><code>{reply_author}</code></dt><dd>回复者（博主）名称</dd></div>
+                        <div><dt><code>{original_comment}</code></dt><dd>被回复的原评论内容</dd></div>
+                        <div><dt><code>{comment_status}</code></dt><dd>回复状态，通常为“已发布”</dd></div>
+                        <div><dt><code>{year}</code></dt><dd>当前年份</dd></div>
+                    </dl>
+                    <p class="form-help">支持 HTML 与内联 CSS，保存后立即生效。</p>
+                </div>
             </div>
         </div>
     </div>
 
-    <dialog class="mail-preview-dialog" id="mail-template-preview" aria-labelledby="mail-template-preview-title" data-sample-site-title="<?= e(setting('site_title', 'Banqiao')) ?>" data-sample-site-url="<?= e(rtrim(BANQIAO_SITE_URL, '/') . '/') ?>" data-sample-comment-author="示例读者" data-sample-comment-content="这是一条示例评论，用于预览邮件模板的排版。&#10;第二行示例内容。" data-sample-comment-status="待审核" data-sample-post-title="示例文章标题" data-sample-post-url="<?= e(post_url(['id' => 1, 'slug' => 'example-post'])) ?>" data-sample-year="<?= e(date('Y')) ?>">
+    <dialog class="mail-preview-dialog" id="mail-template-preview" aria-labelledby="mail-template-preview-title" data-sample-site-title="<?= e(setting('site_title', 'Banqiao')) ?>" data-sample-site-url="<?= e(rtrim(BANQIAO_SITE_URL, '/') . '/') ?>" data-sample-comment-author="示例读者" data-sample-comment-content="感谢你的留言，我已经在文章中补充了相关细节，欢迎继续交流。&#10;第二行回复内容。" data-sample-reply-author="<?= e(setting('author_name', setting('site_title', 'Banqiao'))) ?>" data-sample-original-comment="这是一条示例原评论，用于预览博主回复通知邮件的排版。&#10;第二行原评论内容。" data-sample-comment-status="已发布" data-sample-post-title="示例文章标题" data-sample-post-url="<?= e(post_url(['id' => 1, 'slug' => 'example-post'])) ?>" data-sample-year="<?= e(date('Y')) ?>">
         <div class="mail-preview-dialog-head">
             <div>
                 <p class="admin-eyebrow">Mail preview</p>

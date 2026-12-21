@@ -86,7 +86,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 ### 3.3 升级
 
 - 先备份数据库和 `system/config.php`，再替换程序文件；不要删除 `content/uploads/`、`storage/`、`system/config.php` 和 `install/.installed`。
-- 有数据库结构变更的版本运行 `php scripts/migrate.php`。该脚本可重复执行；全新安装已包含完整结构，不需要迁移。
+- 有数据库结构变更的版本运行 `php scripts/migrate.php`。该脚本可重复执行；全新安装已包含完整结构，不需要迁移。当前未发布版本的迁移脚本还会把未修改的旧版评论邮件默认模板更新为博主回复通知模板，自定义模板不会被覆盖。
 - 升级后确认 `VERSION`、页面版本、登录、文章与伪静态规则正常。
 - **0.4.27 修正配置示例中的本机地址：`site.url` 留空由安装器写入实际访问地址，示例数据库端口改为通用默认 `3306`；数据库表结构未变更**。从 0.4.26 升级可备份后直接替换程序文件，继续使用原 `system/config.php` 即可，无需运行迁移脚本。
 - **0.4.28 新增 Gravatar 官方源、Cravatar 国内镜像与自定义多源头像源选项；数据库表结构未变更**。从 0.4.27 升级可备份后直接替换程序文件，无需运行迁移脚本。
@@ -183,7 +183,7 @@ Banqiao/
 │   │   │   ├── AdminBaseController.php  # 后台控制器基类：requireAdmin 鉴权并把 adminUser 注入模板。
 │   │   │   ├── AuthController.php  # 登录页、登录提交（限流/验证码/地区限制）与注销。
 │   │   │   ├── CaptchaController.php  # 输出 image/png 会话验证码并禁止缓存。
-│   │   │   ├── CommentController.php  # 访客评论/回复：CSRF、蜜罐、限流、验证码、审核状态、邮件回复选择与自动发信。
+│   │   │   ├── CommentController.php  # 访客评论/回复：CSRF、蜜罐、限流、验证码、审核状态；博主回复有邮箱且允许通知的原评论时发送邮件。
 │   │   │   ├── FriendLinkController.php  # 前台友情链接页与公开申请提交。
 │   │   │   └── FrontController.php  # 前台页面控制器：首页、文章、分类、标签、归档、搜索、RSS 与 Sitemap。
 │   │   ├── Appearance.php  # 外观设置值：Logo、背景图、配色、玻璃卡片与安全 CSS。
@@ -277,7 +277,7 @@ Banqiao/
 │   │       ├── posts.php  # 后台文章列表：状态/搜索筛选、分页和操作。
 │   │       ├── security.php  # 安全中心视图：验证码、IP 地区限制、调试模式与修改密码。
 │   │       ├── settings-features.php  # 功能设置：SEO/伪静态/Sitemap、Gravatar 源、友情链接与评论安全邮件布局。
-│   │       ├── settings-mail.php  # 自动回复邮件卡片：SMTP、POP3/IMAP、连接测试、可编辑 HTML 模板与预览弹窗。
+│   │       ├── settings-mail.php  # 博主回复邮件通知卡片：SMTP、POP3/IMAP、连接测试、可编辑 HTML 模板、占位符说明与预览弹窗。
 │   │       ├── settings-style.php  # 样式设置：日历与标签样式、Logo/背景、配色、玻璃效果与实时预览。
 │   │       ├── settings.php  # 站点设置：站点信息、作者资料、显示互动和页脚。
 │   │       └── tags.php  # 后台标签列表与标签编辑表单。
@@ -893,7 +893,7 @@ try {
 
 - 后台在“站点设置 → 功能 → 评论安全与邮件”的“发信服务器配置（SMTP）”中配置服务器、端口、加密方式、用户名、密码、发件人邮箱与名称，在“收信服务器配置（POP3 / IMAP）”中配置可选收信服务器。访问 `POST /admin/settings/features/mail/test` 可使用已保存设置测试 SMTP、POP3 或 IMAP 连接，测试成功或失败提示直接显示在对应测试按钮旁，并自动滚动到该测试区域。
 - 评论表单的“接收回复邮件通知”开关默认勾选；启用评论自动邮件回复后始终显示，不再要求访客先输入邮箱。`CommentMailer::sendForReply()` 只在博主（后台角色）回复一篇已通过审核的评论、该回复已发布且原评论填写了有效邮箱并勾选接收通知时发送邮件。普通评论提交和后台“审核通过”操作不会发送邮件；原评论未勾选或没有有效邮箱时不发送。发送记录在原评论的 `email_reply_sent_at`/`email_reply_error` 字段。`Mailer` 使用纯 PHP Socket，支持 SSL、STARTTLS、AUTH PLAIN/LOGIN，并添加 `Auto-Submitted: auto-replied` 与 `X-Auto-Response-Suppress: All`。
-- 邮件主题与 HTML 模板可在后台编辑，支持 `{site_title}`、`{site_url}`、`{comment_author}`、`{comment_content}`、`{comment_status}`、`{post_title}`、`{post_url}`、`{year}` 占位符。发送博主回复通知时，`{comment_author}` 为原评论者，`{comment_content}` 为博主的回复内容；HTML 中用户内容会转义后渲染，评论内容换行转为 `<br>`。模板旁的“预览模板”使用当前未保存内容和示例占位数据，在沙箱 iframe 中展示效果。
+- 邮件主题与 HTML 模板可在后台编辑，默认主题为 `{reply_author} 回复了你的评论 - {site_title}`，默认正文是博主回复通知模板（包含原评论与博主回复，不再显示审核状态）。支持 `{site_title}`（站点名称）、`{site_url}`（站点首页地址）、`{post_title}`（文章标题）、`{post_url}`（文章地址）、`{comment_author}`（被回复的原评论者名称）、`{comment_content}`（博主的回复内容）、`{reply_author}`（回复者/博主名称）、`{original_comment}`（被回复的原评论内容）、`{comment_status}`（回复状态，通常为“已发布”）、`{year}`（当前年份）。HTML 中用户内容会转义后渲染，回复内容与原评论换行转为 `<br>`；后台占位符说明区逐项标注中文含义。模板旁的“预览模板”使用当前未保存内容和示例占位数据，在沙箱 iframe 中展示效果。`scripts/migrate.php` 只会把未修改的旧版默认模板替换为新版博主回复通知模板，自定义模板不会被覆盖。
 - `MailboxClient` 提供 POP3 与 IMAP 收信连接测试（纯 Socket，不依赖 PHP `imap` 扩展）；自动回复发信始终通过 SMTP。SMTP 与收信密码保存在 `settings` 表，不在后台页面回显。
 
 ### 12.7 其他网络边界

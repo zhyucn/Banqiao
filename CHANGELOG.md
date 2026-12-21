@@ -13,12 +13,13 @@
 - “SEO 与伪静态设置”新增 Sitemap 开关；启用后自动生成标准 `/sitemap.xml`，包含首页、已发布文章、分类、标签与归档，并在 HTML head 输出发现链接、在网站页脚最后显示 Sitemap 链接。
 - 功能设置的“评论安全”标签改为“评论安全与邮件”：评论安全卡片在左、邮件卡片在右。
 - 新增评论自动邮件回复：支持 SMTP 发信及 POP3/IMAP 收信连接测试；前台“接收回复邮件通知”开关默认开启，启用邮件功能后始终显示；只有博主回复已通过审核且填写邮箱并允许通知的原评论时才发送，普通评论提交和审核通过不会发送邮件；后台可编辑邮件主题与 HTML 模板并支持占位符，模板提供示例数据实时预览。
+- 评论回复邮件模板改为博主回复通知语义：默认主题与 HTML 正文不再显示“待审核”，新增 `{reply_author}`（回复者/博主名称）与 `{original_comment}`（被回复的原评论内容）占位符；后台占位符说明区逐项附中文解释，预览同步支持新占位符。
 - SMTP、POP3、IMAP 连接测试的成功/失败提示改为显示在对应测试按钮旁，并自动定位到该测试区域，不再显示在页面底部。
 - 邮件自动回复设置中的服务器字段改为更明确的“发信服务器（SMTP）”“收信服务器（POP3 / IMAP）”，并调整为语义化标题。
 
 ### 升级说明
 
-- 新增 `posts.pin_scope` 字段及 `comments.notify_reply`、`comments.email_reply_sent_at`、`comments.email_reply_error` 字段；旧版本升级后请运行 `php scripts/migrate.php`（可重复执行），已有文章默认不置顶，已有评论默认不接收邮件回复。
+- 新增 `posts.pin_scope` 字段及 `comments.notify_reply`、`comments.email_reply_sent_at`、`comments.email_reply_error` 字段；旧版本升级后请运行 `php scripts/migrate.php`（可重复执行），已有文章默认不置顶，已有评论默认不接收邮件回复。迁移脚本还会把未修改的旧版评论邮件主题/HTML 模板更新为博主回复通知模板；自定义模板不会被覆盖。
 
 ## [0.4.31] - 2026-12-22
 

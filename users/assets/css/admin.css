@@ -4341,6 +4341,44 @@ kbd {
     height: 14px;
 }
 
+.mail-placeholder-guide {
+    margin-top: 6px;
+}
+
+.mail-placeholder-guide .form-help {
+    margin: 4px 0;
+}
+
+.mail-placeholder-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 12px;
+    margin: 6px 0;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.52);
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+.mail-placeholder-list div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.mail-placeholder-list dt {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.mail-placeholder-list dd {
+    margin: 0;
+    color: var(--faint);
+}
+
 .mail-preview-dialog {
     width: min(720px, calc(100vw - 28px));
     max-height: calc(100vh - 28px);
@@ -4695,6 +4733,10 @@ kbd {
     }
 
     .mail-settings-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mail-placeholder-list {
         grid-template-columns: 1fr;
     }
 

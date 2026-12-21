@@ -594,6 +594,26 @@
         }
     }
 
+    function enableGravatarSourcePicker() {
+        var root = document.querySelector('[data-gravatar-settings]');
+        if (!root) {
+            return;
+        }
+        var radios = root.querySelectorAll('input[name="gravatar_source_mode"]');
+        var customField = root.querySelector('[data-gravatar-custom]');
+        if (!radios.length || !customField) {
+            return;
+        }
+        var sync = function () {
+            var checked = root.querySelector('input[name="gravatar_source_mode"]:checked');
+            customField.hidden = !checked || checked.value !== 'custom';
+        };
+        Array.prototype.forEach.call(radios, function (radio) {
+            radio.addEventListener('change', sync);
+        });
+        sync();
+    }
+
     enableAvatarFallback();
     enableRangeOutputs();
     enableLevers();
@@ -603,5 +623,6 @@
     enableAppearancePreview();
     enablePseudoStaticRules();
     enablePseudoStaticPresets();
+    enableGravatarSourcePicker();
     initializeEditor();
 }());

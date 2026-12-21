@@ -858,6 +858,7 @@ try {
 
 ### 12.5 Gravatar 头像与浏览器侧网络请求
 
+- 后台“站点设置 → 功能 → Gravatar 头像源”提供 **Gravatar 官方源**（`https://www.gravatar.com/avatar/`）、**Cravatar 国内镜像**（`https://cravatar.cn/avatar/`）和**自定义多源**三个选项；选择前两项时仅保存对应基础地址，选择自定义时按每行一个地址保存，已有单源或自定义多源配置会自动匹配到相应选项。
 - `gravatar_sources()` 读取 `settings.gravatar_sources`（每行一个合法 `http(s)` 源，不能带 query/fragment/user/pass），忽略非法项，空配置回退 `https://www.gravatar.com/avatar/`。
 - `gravatar_urls($email, $size)`：将邮箱小写后按 Gravatar 协议生成 MD5 哈希（仅用于公开头像地址，不用于密码/安全），`size` 限制 32–512，按配置顺序返回多个源；`gravatar_url()` 取第一个；无效邮箱返回空字符串/空数组。
 - `avatar_html($email, $name, $class, $size, $pixelSize)` 输出头像组件：第一源 `<img src>`，其余源放在 `data-fallback-srcs`，由 `theme.js` 在加载失败时顺序回退；无邮箱、无网络或全部源失败时显示名称首字（`<span class="gravatar-fallback">`）。

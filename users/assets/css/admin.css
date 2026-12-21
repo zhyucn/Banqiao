@@ -2738,6 +2738,16 @@ kbd {
     line-height: 1.5;
 }
 
+.gravatar-source-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: none;
+    margin-bottom: 4px;
+}
+
+.gravatar-custom-sources {
+    margin-top: 10px;
+}
+
 .footer-segments-fields {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4020,6 +4030,10 @@ kbd {
 
 @media (max-width: 640px) {
     .feature-options {
+        grid-template-columns: 1fr;
+    }
+
+    .gravatar-source-picker {
         grid-template-columns: 1fr;
     }
 

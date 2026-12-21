@@ -99,6 +99,10 @@ foreach (['apache', 'iis', 'nginx'] as $previewServer) {
 }
 $requestedTab = $_GET['tab'] ?? $_POST['active_tab'] ?? '';
 $activeTab = is_string($requestedTab) && isset($featureTabs[$requestedTab]) ? $requestedTab : 'seo';
+$gravatarSourceMode = (string) ($settings['gravatar_source_mode'] ?? 'custom');
+if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
+    $gravatarSourceMode = 'custom';
+}
 ?>
 <?php if ($errors !== []) : ?>
     <div class="admin-alert admin-alert-error" role="alert">
@@ -250,18 +254,43 @@ $activeTab = is_string($requestedTab) && isset($featureTabs[$requestedTab]) ? $r
             </section>
             </div>
 
-            <section class="admin-card feature-card" id="settings-gravatar" role="tabpanel" aria-labelledby="feature-tab-avatar" data-tab-panel="avatar"<?= $activeTab === 'avatar' ? '' : ' hidden' ?>>
+            <section class="admin-card feature-card" id="settings-gravatar" role="tabpanel" aria-labelledby="feature-tab-avatar" data-tab-panel="avatar" data-gravatar-settings<?= $activeTab === 'avatar' ? '' : ' hidden' ?>>
                 <header class="admin-card-head admin-card-head-compact">
                     <div>
                         <p class="admin-eyebrow">Avatar</p>
                         <h2 id="settings-gravatar-title">Gravatar 头像源</h2>
                     </div>
                 </header>
-                <p class="settings-card-desc">按从上到下顺序尝试；前一个源失败时自动切换，全部失败才显示首字回退。</p>
-                <div class="form-field">
-                    <label for="setting-gravatar-sources">头像源地址列表</label>
+                <p class="settings-card-desc">可选择 Gravatar 官方源、Cravatar 国内镜像，或自定义多个源；全部源加载失败时显示名称首字。</p>
+                <span class="form-field-label" id="setting-gravatar-source-mode-label">头像源线路</span>
+                <div class="calendar-style-picker gravatar-source-picker" role="radiogroup" aria-labelledby="setting-gravatar-source-mode-label">
+                    <label class="calendar-style-option">
+                        <input id="setting-gravatar-source-official" name="gravatar_source_mode" type="radio" value="official"<?= $gravatarSourceMode === 'official' ? ' checked' : '' ?>>
+                        <span class="calendar-style-option-body">
+                            <strong>Gravatar 官方源</strong>
+                            <small>https://www.gravatar.com/avatar/</small>
+                        </span>
+                    </label>
+                    <label class="calendar-style-option">
+                        <input id="setting-gravatar-source-cravatar" name="gravatar_source_mode" type="radio" value="cravatar"<?= $gravatarSourceMode === 'cravatar' ? ' checked' : '' ?>>
+                        <span class="calendar-style-option-body">
+                            <strong>Cravatar 国内镜像</strong>
+                            <small>https://cravatar.cn/avatar/</small>
+                        </span>
+                    </label>
+                    <label class="calendar-style-option">
+                        <input id="setting-gravatar-source-custom" name="gravatar_source_mode" type="radio" value="custom"<?= $gravatarSourceMode === 'custom' ? ' checked' : '' ?>>
+                        <span class="calendar-style-option-body">
+                            <strong>自定义多源</strong>
+                            <small>自由组合地址，按列表顺序自动回退</small>
+                        </span>
+                    </label>
+                </div>
+                <p class="form-help">官方源适用于海外网络；国内访问可选择 Cravatar 镜像。需要容错时可选择“自定义多源”，将官方源和镜像同时加入列表。</p>
+                <div class="form-field form-field-wide gravatar-custom-sources" data-gravatar-custom>
+                    <label for="setting-gravatar-sources">自定义头像源地址列表</label>
                     <textarea id="setting-gravatar-sources" name="gravatar_sources" rows="3" spellcheck="false" placeholder="https://www.gravatar.com/avatar/"><?= e($settings['gravatar_sources']) ?></textarea>
-                    <small class="form-help">每行一个基础地址，不含查询参数；例如 https://www.gravatar.com/avatar/ 或 https://cravatar.cn/avatar/。留空恢复官方源。</small>
+                    <small class="form-help">仅选择“自定义多源”时生效。每行一个基础地址，不含查询参数；按从上到下顺序回退，留空时恢复官方源。</small>
                 </div>
             </section>
 

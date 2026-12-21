@@ -89,6 +89,9 @@ final class SettingAdminController extends AdminBaseController
         'footer_right' => '© {year} 保留所有权利',
     ];
 
+    private const GRAVATAR_OFFICIAL_SOURCE = 'https://www.gravatar.com/avatar/';
+    private const GRAVATAR_CRAVATAR_SOURCE = 'https://cravatar.cn/avatar/';
+
     public function edit(): string
     {
         $settings = $this->currentSettings(self::GENERAL_KEYS);
@@ -168,13 +171,20 @@ final class SettingAdminController extends AdminBaseController
 
     public function features(): string
     {
-        return $this->renderGroup('settings-features', '功能', $this->currentSettings(self::FEATURE_KEYS), [], 200);
+        $settings = $this->currentSettings(self::FEATURE_KEYS);
+        $settings['gravatar_source_mode'] = self::gravatarSourceMode($settings['gravatar_sources']);
+
+        return $this->renderGroup('settings-features', '功能', $settings, [], 200);
     }
 
     public function updateFeatures(): string
     {
         Csrf::requireValid();
         $input = $this->collect(self::FEATURE_KEYS);
+        $gravatarMode = post_str('gravatar_source_mode');
+        if (!in_array($gravatarMode, ['official', 'cravatar', 'custom'], true)) {
+            $gravatarMode = self::gravatarSourceMode($input['gravatar_sources']);
+        }
         $input['seo_keywords'] = trim((string) preg_replace('/\s+/u', ' ', $input['seo_keywords']));
         $input['pseudo_static_style'] = in_array($input['pseudo_static_style'], ['default', 'recommended'], true)
             ? $input['pseudo_static_style']
@@ -270,32 +280,38 @@ final class SettingAdminController extends AdminBaseController
                 $errors[] = sprintf('%s不能超过 %d 个字符。', $label, $max);
             }
         }
-        $sources = [];
-        foreach (explode("\n", $input['gravatar_sources']) as $line) {
-            $source = trim($line);
-            if ($source === '') {
-                continue;
+        if ($gravatarMode === 'official') {
+            $input['gravatar_sources'] = self::GRAVATAR_OFFICIAL_SOURCE;
+        } elseif ($gravatarMode === 'cravatar') {
+            $input['gravatar_sources'] = self::GRAVATAR_CRAVATAR_SOURCE;
+        } else {
+            $sources = [];
+            foreach (explode("\n", $input['gravatar_sources']) as $line) {
+                $source = trim($line);
+                if ($source === '') {
+                    continue;
+                }
+                $parts = parse_url($source);
+                if (
+                    filter_var($source, FILTER_VALIDATE_URL) === false
+                    || !is_array($parts)
+                    || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+                    || empty($parts['host'])
+                    || isset($parts['user'])
+                    || isset($parts['pass'])
+                    || isset($parts['query'])
+                    || isset($parts['fragment'])
+                    || mb_strlen($source) > 500
+                ) {
+                    $errors[] = 'Gravatar 源地址需为不含查询参数的 http(s) 基础地址，例如 https://www.gravatar.com/avatar/。';
+                    continue;
+                }
+                $sources[] = rtrim($source, '/') . '/';
             }
-            $parts = parse_url($source);
-            if (
-                filter_var($source, FILTER_VALIDATE_URL) === false
-                || !is_array($parts)
-                || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
-                || empty($parts['host'])
-                || isset($parts['user'])
-                || isset($parts['pass'])
-                || isset($parts['query'])
-                || isset($parts['fragment'])
-                || mb_strlen($source) > 500
-            ) {
-                $errors[] = 'Gravatar 源地址需为不含查询参数的 http(s) 基础地址，例如 https://www.gravatar.com/avatar/。';
-                continue;
-            }
-            $sources[] = rtrim($source, '/') . '/';
+            $input['gravatar_sources'] = $sources === []
+                ? self::GRAVATAR_OFFICIAL_SOURCE
+                : implode("\n", array_values(array_unique($sources)));
         }
-        $input['gravatar_sources'] = $sources === []
-            ? "https://www.gravatar.com/avatar/"
-            : implode("\n", array_values(array_unique($sources)));
 
         $wasRecheck = setting('links_auto_recheck', '0') === '1';
         $oldSchedule = FriendLinkService::normalizeSchedule(setting('links_recheck_schedule', 'three_days'));
@@ -318,6 +334,7 @@ final class SettingAdminController extends AdminBaseController
             $input['links_next_recheck_at'] = '';
         }
         if ($errors !== []) {
+            $input['gravatar_source_mode'] = $gravatarMode;
             return $this->renderGroup('settings-features', '功能', $input, $errors, 422);
         }
 
@@ -474,6 +491,28 @@ final class SettingAdminController extends AdminBaseController
     }
 
     /**
+     * 根据已保存的源地址判断后台选项；旧的自定义多源配置自动归入 custom。
+     */
+    private static function gravatarSourceMode(string $sources): string
+    {
+        $normalized = [];
+        foreach (preg_split('/\R/u', $sources) ?: [] as $line) {
+            $source = trim($line);
+            if ($source !== '') {
+                $normalized[] = strtolower(rtrim($source, '/') . '/');
+            }
+        }
+        if ($normalized === [self::GRAVATAR_OFFICIAL_SOURCE]) {
+            return 'official';
+        }
+        if ($normalized === [self::GRAVATAR_CRAVATAR_SOURCE]) {
+            return 'cravatar';
+        }
+
+        return 'custom';
+    }
+
+    /**
      * @param list<string> $keys
      * @return array<string, string>
      */
@@ -506,7 +545,7 @@ final class SettingAdminController extends AdminBaseController
             'pseudo_static_style' => 'default',
             'pseudo_static_server' => 'apache',
             'pseudo_static_post_pattern' => '',
-            'gravatar_sources' => "https://www.gravatar.com/avatar/",
+            'gravatar_sources' => self::GRAVATAR_OFFICIAL_SOURCE,
             'links_auto_review' => '1',
             'links_auto_recheck' => '0',
             'links_recheck_schedule' => 'three_days',

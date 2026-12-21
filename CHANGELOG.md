@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的风格，版本号采用语义化版本。
 
+## [Unreleased]
+
+### 新增
+
+- 后台“站点设置 → 功能 → Gravatar 头像源”新增 **Cravatar 国内镜像**（`https://cravatar.cn/avatar/`）选项，同时提供 Gravatar 官方源与自定义多源选择；兼容已有的单源和多源配置，无需迁移。
+
 ## [0.4.27] - 2026-12-21
 
 ### 修复

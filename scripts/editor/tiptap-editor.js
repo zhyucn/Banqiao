@@ -34,6 +34,7 @@ const ICONS = {
     emoji: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
     textColor: '<path d="m7 19 5-14 5 14"/><path d="M9.5 13h5"/><path d="M4 22h16"/>',
     backgroundColor: '<path d="m15 4 5 5-9 9H6v-5z"/><path d="M4 21h16"/>',
+    clearFormatting: '<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
     fullscreen: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/>',
     exitFullscreen: '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M16 3v3a2 2 0 0 0 2 2h3"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/>'
 };
@@ -755,6 +756,10 @@ export function createEditor(mount, options = {}) {
     });
     toggleStates.push({ button: superscriptButton, isActive: function () { return editor.isActive('superscript'); } });
     marksGroup.appendChild(superscriptButton);
+    const clearFormattingButton = createButton('清除格式', svgIcon('clearFormatting'), function () {
+        editor.chain().focus().unsetAllMarks().clearNodes().run();
+    });
+    marksGroup.appendChild(clearFormattingButton);
     toolbar.appendChild(marksGroup);
 
     let textColorButton;

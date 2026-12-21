@@ -357,7 +357,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | `{version}` | `BANQIAO_VERSION` | 当前 Banqiao 版本，例如 `0.4.28`。 |
 | `{year}` | `date('Y')` | 服务器当前年份（受 `app.timezone` 影响）。 |
 
-替换后文本先 `trim()`，再以 `e()` 转义并用 `nl2br()` 保留换行。三栏都为空时页脚整体隐藏。其他花括号内容不会被求值，也不会执行 PHP。默认值为 `由 Banqiao {version} 驱动`、`用心记录每一段日常`、`© {year} 保留所有权利`。
+替换后文本先 `trim()`，再由 `footer_html()` 处理：支持 Markdown 风格链接 `[文字](https://example.com)` 和安全 HTML 链接（如 `<a href="https://example.com">文字</a>`），并保留换行。链接地址只允许 `http(s)`、`mailto`、站内相对路径或 `#`；`javascript:` 等危险协议会被移除。三栏都为空时页脚整体隐藏。其他花括号内容不会被求值，也不会执行 PHP。默认值为 `由 Banqiao {version} 驱动`、`用心记录每一段日常`、`© {year} 保留所有权利`。
 
 ### 6.3 路由占位符
 

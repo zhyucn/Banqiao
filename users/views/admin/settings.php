@@ -164,7 +164,7 @@ $avatarPreviewHtml = avatar_html(
                     <h2 id="settings-footer-title">页脚</h2>
                 </div>
             </header>
-            <p class="settings-card-desc">页脚平均分成左、中、右三栏，每栏文字均可单独编辑并支持换行。<code>{version}</code> 会自动替换为当前版本号，<code>{year}</code> 会自动替换为当前年份；三栏都留空时隐藏页脚。</p>
+            <p class="settings-card-desc">页脚平均分成左、中、右三栏，每栏文字均可单独编辑并支持换行。<code>{version}</code> 会自动替换为当前版本号，<code>{year}</code> 会自动替换为当前年份。支持超链接：写 <code>[文字](https://example.com)</code> 或安全 HTML <code>&lt;a href="https://example.com"&gt;文字&lt;/a&gt;</code>；三栏都留空时隐藏页脚。</p>
             <div class="footer-segments-fields">
                 <div class="form-field">
                     <label for="setting-footer-left">左侧文字</label>
@@ -183,9 +183,9 @@ $avatarPreviewHtml = avatar_html(
                 <small class="form-help">前台预览</small>
                 <?php if ($footerPreviewHasContent) : ?>
                     <div class="settings-footer-preview-bar">
-                        <span class="settings-footer-preview-left"><?= nl2br(e($footerPreviewSegments['footer_left']), false) ?></span>
-                        <span class="settings-footer-preview-middle"><?= nl2br(e($footerPreviewSegments['footer_middle']), false) ?></span>
-                        <span class="settings-footer-preview-right"><?= nl2br(e($footerPreviewSegments['footer_right']), false) ?></span>
+                        <span class="settings-footer-preview-left"><?= footer_html($footerPreviewSegments['footer_left']) ?></span>
+                        <span class="settings-footer-preview-middle"><?= footer_html($footerPreviewSegments['footer_middle']) ?></span>
+                        <span class="settings-footer-preview-right"><?= footer_html($footerPreviewSegments['footer_right']) ?></span>
                     </div>
                 <?php else : ?>
                     <div class="settings-footer-preview-bar is-empty">三栏均留空，前台将隐藏页脚。</div>

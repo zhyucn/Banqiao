@@ -27,9 +27,9 @@ $hasFooter = implode('', $footerSegments) !== '';
 
     <?php if ($hasFooter) : ?>
         <footer class="site-footer glass-panel">
-            <p class="footer-segment footer-segment-left"><?= nl2br(e($footerSegments['footer_left']), false) ?></p>
-            <p class="footer-segment footer-segment-middle"><?= nl2br(e($footerSegments['footer_middle']), false) ?></p>
-            <p class="footer-segment footer-segment-right"><?= nl2br(e($footerSegments['footer_right']), false) ?></p>
+            <p class="footer-segment footer-segment-left"><?= footer_html($footerSegments['footer_left']) ?></p>
+            <p class="footer-segment footer-segment-middle"><?= footer_html($footerSegments['footer_middle']) ?></p>
+            <p class="footer-segment footer-segment-right"><?= footer_html($footerSegments['footer_right']) ?></p>
         </footer>
     <?php endif; ?>
 </div>

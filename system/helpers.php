@@ -196,6 +196,38 @@ function post_canonical_url(array $post): string
 }
 
 /**
+ * 将页脚中的 Markdown 风格链接转换为锚点；标签和地址分别转义，交由 HTML 清洗器再次校验。
+ */
+function footer_markdown_links(string $text): string
+{
+    $pattern = '/\[([^\[\]]{1,200})\]\(\s*([^()]*+(?:\([^()]*+\)[^()]*)*)\s*\)/u';
+
+    return preg_replace_callback(
+        $pattern,
+        static function (array $match): string {
+            $label = trim($match[1]);
+            $url = trim($match[2]);
+            if ($label === '' || $url === '') {
+                return $match[0];
+            }
+
+            return '<a href="' . e($url) . '">' . e($label) . '</a>';
+        },
+        $text
+    ) ?? $text;
+}
+
+/**
+ * 输出页脚文本：支持安全 HTML 链接和 Markdown 风格链接，保留换行。
+ */
+function footer_html(string $text): string
+{
+    $clean = \Banqiao\System\HtmlSanitizer::clean(footer_markdown_links($text));
+
+    return nl2br($clean, false);
+}
+
+/**
  * 读取配置值，支持 "app.debug" 点号路径。
  */
 function config(string $key, mixed $default = null): mixed

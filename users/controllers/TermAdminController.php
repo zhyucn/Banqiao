@@ -159,7 +159,7 @@ final class TermAdminController extends AdminBaseController
         if ($slugInput === '') {
             $slug = Slug::unique(Database::pdo(), 'categories', Slug::make($name, 'cat'), $id);
         } elseif (!Slug::isValid($slugInput)) {
-            $errors[] = 'URL 别名只能包含小写字母、数字和连字符。';
+            $errors[] = 'URL 别名只能包含字母、数字和连字符。';
         } elseif (TermRepository::slugExists('categories', $slugInput, $id)) {
             $errors[] = '该 URL 别名已被其他分类使用。';
         }
@@ -239,7 +239,7 @@ final class TermAdminController extends AdminBaseController
         if ($slugInput === '') {
             $slug = Slug::unique(Database::pdo(), 'tags', Slug::make($name, 'tag'), $id);
         } elseif (!Slug::isValid($slugInput)) {
-            $errors[] = 'URL 别名只能包含小写字母、数字和连字符。';
+            $errors[] = 'URL 别名只能包含字母、数字和连字符。';
         } elseif (TermRepository::slugExists('tags', $slugInput, $id)) {
             $errors[] = '该 URL 别名已被其他标签使用。';
         }

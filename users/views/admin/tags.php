@@ -88,7 +88,8 @@ $tagFormAction = $isEditing
             </div>
             <div class="form-field">
                 <label for="tag-slug">URL 别名</label>
-                <input id="tag-slug" name="slug" type="text" value="<?= e((string) $form['slug']) ?>" maxlength="100" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="留空自动生成" autocomplete="off" spellcheck="false">
+                <input id="tag-slug" name="slug" type="text" value="<?= e((string) $form['slug']) ?>" maxlength="100" pattern="[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*" placeholder="留空自动生成" autocomplete="off" autocapitalize="none" spellcheck="false" data-lowercase-slug>
+                <small class="form-help">例如 <code>php-notes</code>，仅使用字母、数字和连字符；输入大写字母会自动转为小写。</small>
             </div>
             <div class="form-actions">
                 <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?><?= $isEditing ? '保存标签' : '创建标签' ?></button>

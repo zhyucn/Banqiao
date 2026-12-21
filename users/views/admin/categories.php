@@ -94,8 +94,8 @@ $categoryFormAction = $isEditing
             </div>
             <div class="form-field">
                 <label for="category-slug">URL 别名</label>
-                <input id="category-slug" name="slug" type="text" value="<?= e((string) $form['slug']) ?>" maxlength="100" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="留空自动生成" autocomplete="off" spellcheck="false">
-                <small class="form-help">例如 <code>tech-notes</code>，仅使用小写字母、数字和连字符。</small>
+                <input id="category-slug" name="slug" type="text" value="<?= e((string) $form['slug']) ?>" maxlength="100" pattern="[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*" placeholder="留空自动生成" autocomplete="off" autocapitalize="none" spellcheck="false" data-lowercase-slug>
+                <small class="form-help">例如 <code>tech-notes</code>，仅使用字母、数字和连字符；输入大写字母会自动转为小写。</small>
             </div>
             <div class="form-field">
                 <label for="category-description">分类描述</label>
@@ -115,4 +115,3 @@ $categoryFormAction = $isEditing
         </form>
     </section>
 </div>
-

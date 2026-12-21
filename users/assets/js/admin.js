@@ -577,6 +577,27 @@
         sync();
     }
 
+    function enableSlugLowercase() {
+        var inputs = document.querySelectorAll('[data-lowercase-slug]');
+        Array.prototype.forEach.call(inputs, function (input) {
+            var normalize = function () {
+                var lower = input.value.toLowerCase();
+                if (lower === input.value) {
+                    return;
+                }
+                var start = input.selectionStart;
+                var end = input.selectionEnd;
+                input.value = lower;
+                if (document.activeElement === input && start !== null && end !== null && typeof input.setSelectionRange === 'function') {
+                    input.setSelectionRange(Math.min(start, lower.length), Math.min(end, lower.length));
+                }
+            };
+            input.addEventListener('input', normalize);
+            input.addEventListener('change', normalize);
+            normalize();
+        });
+    }
+
     enableAvatarFallback();
     enableRangeOutputs();
     enableLevers();
@@ -587,5 +608,6 @@
     enablePseudoStaticRules();
     enablePseudoStaticPresets();
     enableGravatarSourcePicker();
+    enableSlugLowercase();
     initializeEditor();
 }());

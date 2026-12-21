@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.4.30] - 2026-12-21
+
 ### 变更
 
 - 后台富文本编辑器由 TinyEditor（OpenTiny Fluent Editor 4.1.2）整体替换为 Tiptap 3.35.3：使用 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table` 等官方扩展重新实现标题、字体字号、行距、颜色、对齐、列表、引用、代码、上下标、链接、表情、全屏、本地图片上传和表格编辑。

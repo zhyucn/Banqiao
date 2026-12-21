@@ -139,11 +139,17 @@ foreach ($errors as $error) {
                     <div class="post-date-control">
                         <div class="post-date-part">
                             <span class="post-date-caption" aria-hidden="true">日期</span>
-                            <input id="post-date" name="published_at_date" type="date" value="<?= e($publishedDateValue) ?>" aria-label="文章日期（年-月-日）" aria-describedby="post-date-help post-status-preview">
+                            <div class="post-date-input-wrap">
+                                <input id="post-date" name="published_at_date" type="date" value="<?= e($publishedDateValue) ?>" aria-label="文章日期（年-月-日）" aria-describedby="post-date-help post-status-preview">
+                                <button class="post-date-trigger" type="button" data-post-date-trigger="date" aria-label="打开日历选择文章日期" title="选择日期" aria-haspopup="dialog" aria-expanded="false" aria-controls="post-date-picker"><?= icon('calendar') ?></button>
+                            </div>
                         </div>
                         <div class="post-date-part">
                             <span class="post-date-caption" aria-hidden="true">时间</span>
-                            <input id="post-time" name="published_at_time" type="time" step="60" value="<?= e($publishedTimeValue) ?>" aria-label="文章时间（时:分）" aria-describedby="post-date-help post-status-preview">
+                            <div class="post-date-input-wrap">
+                                <input id="post-time" name="published_at_time" type="time" step="60" value="<?= e($publishedTimeValue) ?>" aria-label="文章时间（时:分）" aria-describedby="post-date-help post-status-preview">
+                                <button class="post-date-trigger" type="button" data-post-date-trigger="time" aria-label="打开时钟选择文章时间" title="选择时间" aria-haspopup="dialog" aria-expanded="false" aria-controls="post-time-picker"><?= icon('clock') ?></button>
+                            </div>
                         </div>
                     </div>
                     <small class="form-help" id="post-date-help">可自由修改年月日与时分，精确到分钟；未来时间会自动转为定时发送。</small>

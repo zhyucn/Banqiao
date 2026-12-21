@@ -723,6 +723,363 @@
         update();
     }
 
+    function enablePostDatePickers() {
+        var dateInput = document.getElementById('post-date');
+        var timeInput = document.getElementById('post-time');
+        var dateTrigger = document.querySelector('[data-post-date-trigger="date"]');
+        var timeTrigger = document.querySelector('[data-post-date-trigger="time"]');
+        if (!dateInput || !timeInput || !dateTrigger || !timeTrigger) {
+            return;
+        }
+        var activePicker = null;
+        var pad = function (value) {
+            return value < 10 ? '0' + value : String(value);
+        };
+        var make = function (tag, className, text) {
+            var element = document.createElement(tag);
+            element.className = className;
+            if (text !== undefined) {
+                element.textContent = text;
+            }
+            return element;
+        };
+        var formatDate = function (date) {
+            return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+        };
+        var parseDate = function (value) {
+            var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+            if (!match) {
+                return null;
+            }
+            var date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+            if (date.getFullYear() !== Number(match[1])
+                || date.getMonth() !== Number(match[2]) - 1
+                || date.getDate() !== Number(match[3])) {
+                return null;
+            }
+            return date;
+        };
+        var setDate = function (value) {
+            dateInput.value = value;
+            dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+            dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        var setTime = function (value) {
+            timeInput.value = value;
+            timeInput.dispatchEvent(new Event('input', { bubbles: true }));
+            timeInput.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        var closePicker = function () {
+            if (!activePicker) {
+                return;
+            }
+            var current = activePicker;
+            activePicker = null;
+            document.removeEventListener('mousedown', current.onOutside, true);
+            window.removeEventListener('scroll', current.onScroll, true);
+            window.removeEventListener('resize', current.onResize);
+            document.removeEventListener('keydown', current.onKeyDown, true);
+            current.panel.remove();
+            current.trigger.setAttribute('aria-expanded', 'false');
+        };
+        var positionPanel = function (panel, trigger) {
+            var rect = trigger.getBoundingClientRect();
+            var margin = 12;
+            var gap = 8;
+            var width = panel.offsetWidth;
+            var height = panel.offsetHeight;
+            var left = rect.right - width;
+            if (left < margin) {
+                left = margin;
+            }
+            if (left + width > window.innerWidth - margin) {
+                left = window.innerWidth - width - margin;
+            }
+            var top = rect.bottom + gap;
+            if (top + height > window.innerHeight - margin) {
+                var above = rect.top - height - gap;
+                top = above >= margin ? above : Math.max(margin, window.innerHeight - height - margin);
+            }
+            panel.style.left = Math.round(Math.max(margin, left)) + 'px';
+            panel.style.top = Math.round(top) + 'px';
+        };
+        var showPicker = function (panel, trigger) {
+            closePicker();
+            panel.classList.add('post-date-popover');
+            panel.tabIndex = -1;
+            document.body.appendChild(panel);
+            positionPanel(panel, trigger);
+            trigger.setAttribute('aria-expanded', 'true');
+            var onOutside = function (event) {
+                var target = event.target;
+                if (target instanceof Node && (panel.contains(target) || trigger.contains(target))) {
+                    return;
+                }
+                closePicker();
+            };
+            var onScroll = function (event) {
+                var target = event.target;
+                if (target instanceof Node && (panel.contains(target) || trigger.contains(target))) {
+                    return;
+                }
+                closePicker();
+            };
+            var onResize = function () {
+                closePicker();
+            };
+            var onKeyDown = function (event) {
+                if (event.key !== 'Escape') {
+                    return;
+                }
+                event.preventDefault();
+                closePicker();
+                trigger.focus();
+            };
+            document.addEventListener('mousedown', onOutside, true);
+            window.addEventListener('scroll', onScroll, true);
+            window.addEventListener('resize', onResize);
+            document.addEventListener('keydown', onKeyDown, true);
+            activePicker = {
+                panel: panel,
+                trigger: trigger,
+                onOutside: onOutside,
+                onScroll: onScroll,
+                onResize: onResize,
+                onKeyDown: onKeyDown
+            };
+            Array.prototype.forEach.call(panel.querySelectorAll('.post-time-option[aria-pressed="true"]'), function (option) {
+                var list = option.parentNode;
+                list.scrollTop = option.offsetTop - list.clientHeight / 2 + option.offsetHeight / 2;
+            });
+            panel.focus({ preventScroll: true });
+        };
+        var buildDatePanel = function () {
+            var panel = make('div', 'post-date-popover post-calendar-popover');
+            panel.id = 'post-date-picker';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', '选择文章日期');
+            var selected = parseDate(dateInput.value) || new Date();
+            var viewYear = selected.getFullYear();
+            var viewMonth = selected.getMonth();
+            var head = make('div', 'post-calendar-head');
+            var prev = make('button', 'post-calendar-nav', '‹');
+            prev.type = 'button';
+            prev.setAttribute('data-calendar-nav', '-1');
+            prev.setAttribute('aria-label', '上个月');
+            var title = make('strong', 'post-calendar-title');
+            var next = make('button', 'post-calendar-nav', '›');
+            next.type = 'button';
+            next.setAttribute('data-calendar-nav', '1');
+            next.setAttribute('aria-label', '下个月');
+            head.appendChild(prev);
+            head.appendChild(title);
+            head.appendChild(next);
+            var weekdays = make('div', 'post-calendar-weekdays');
+            weekdays.setAttribute('aria-hidden', 'true');
+            ['一', '二', '三', '四', '五', '六', '日'].forEach(function (label) {
+                weekdays.appendChild(make('span', 'post-calendar-weekday', label));
+            });
+            var grid = make('div', 'post-calendar-grid');
+            var foot = make('div', 'post-calendar-foot');
+            var todayButton = make('button', 'post-date-quick', '今天');
+            todayButton.type = 'button';
+            todayButton.setAttribute('data-date-today', '');
+            var hint = make('span', 'post-calendar-hint', '选择日期后自动更新');
+            foot.appendChild(todayButton);
+            foot.appendChild(hint);
+            panel.appendChild(head);
+            panel.appendChild(weekdays);
+            panel.appendChild(grid);
+            panel.appendChild(foot);
+            var render = function () {
+                title.textContent = viewYear + '年' + (viewMonth + 1) + '月';
+                while (grid.firstChild) {
+                    grid.removeChild(grid.firstChild);
+                }
+                var firstWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+                var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+                var current = parseDate(dateInput.value);
+                var today = new Date();
+                var i;
+                for (i = 0; i < firstWeekday; i++) {
+                    var blank = make('span', 'post-calendar-blank', '');
+                    blank.setAttribute('aria-hidden', 'true');
+                    grid.appendChild(blank);
+                }
+                for (i = 1; i <= daysInMonth; i++) {
+                    var date = new Date(viewYear, viewMonth, i);
+                    var button = make('button', 'post-calendar-day', String(i));
+                    button.type = 'button';
+                    button.setAttribute('data-date', formatDate(date));
+                    button.setAttribute('aria-label', (viewMonth + 1) + '月' + i + '日');
+                    button.setAttribute('aria-pressed', 'false');
+                    if (current && current.getFullYear() === viewYear && current.getMonth() === viewMonth && current.getDate() === i) {
+                        button.classList.add('is-selected');
+                        button.setAttribute('aria-pressed', 'true');
+                    }
+                    if (today.getFullYear() === viewYear && today.getMonth() === viewMonth && today.getDate() === i) {
+                        button.classList.add('is-today');
+                    }
+                    grid.appendChild(button);
+                }
+            };
+            panel.addEventListener('click', function (event) {
+                var button = event.target.closest ? event.target.closest('button') : null;
+                if (!button || !panel.contains(button)) {
+                    return;
+                }
+                if (button.hasAttribute('data-calendar-nav')) {
+                    var step = Number(button.getAttribute('data-calendar-nav'));
+                    var target = new Date(viewYear, viewMonth + step, 1);
+                    viewYear = target.getFullYear();
+                    viewMonth = target.getMonth();
+                    render();
+                    return;
+                }
+                if (button.hasAttribute('data-date')) {
+                    setDate(button.getAttribute('data-date') || '');
+                    closePicker();
+                    dateTrigger.focus();
+                    return;
+                }
+                if (button.hasAttribute('data-date-today')) {
+                    setDate(formatDate(new Date()));
+                    closePicker();
+                    dateTrigger.focus();
+                }
+            });
+            render();
+            return panel;
+        };
+        var buildTimePanel = function () {
+            var panel = make('div', 'post-date-popover post-time-popover');
+            panel.id = 'post-time-picker';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', '选择文章时间');
+            var valueParts = (timeInput.value || '').split(':');
+            var hour = parseInt(valueParts[0], 10);
+            var minute = parseInt(valueParts[1], 10);
+            if (isNaN(hour)) {
+                hour = new Date().getHours();
+            }
+            if (isNaN(minute)) {
+                minute = new Date().getMinutes();
+            }
+            var head = make('div', 'post-time-head');
+            var title = make('strong', 'post-time-title', '选择时间');
+            var display = make('span', 'post-time-display', pad(hour) + ':' + pad(minute));
+            head.appendChild(title);
+            head.appendChild(display);
+            var columns = make('div', 'post-time-columns');
+            var hourColumn = make('div', 'post-time-column');
+            hourColumn.appendChild(make('span', 'post-time-label', '时'));
+            var hourList = make('div', 'post-time-list');
+            hourList.setAttribute('role', 'group');
+            hourList.setAttribute('aria-label', '小时');
+            hourColumn.appendChild(hourList);
+            var minuteColumn = make('div', 'post-time-column');
+            minuteColumn.appendChild(make('span', 'post-time-label', '分'));
+            var minuteList = make('div', 'post-time-list');
+            minuteList.setAttribute('role', 'group');
+            minuteList.setAttribute('aria-label', '分钟');
+            minuteColumn.appendChild(minuteList);
+            columns.appendChild(hourColumn);
+            columns.appendChild(minuteColumn);
+            var foot = make('div', 'post-time-foot');
+            var nowButton = make('button', 'post-date-quick', '现在');
+            nowButton.type = 'button';
+            nowButton.setAttribute('data-time-now', '');
+            var doneButton = make('button', 'post-date-quick is-primary', '完成');
+            doneButton.type = 'button';
+            doneButton.setAttribute('data-time-done', '');
+            foot.appendChild(nowButton);
+            foot.appendChild(doneButton);
+            panel.appendChild(head);
+            panel.appendChild(columns);
+            panel.appendChild(foot);
+            var appendOptions = function (list, part, count) {
+                for (var i = 0; i < count; i++) {
+                    var option = make('button', 'post-time-option', pad(i));
+                    option.type = 'button';
+                    option.setAttribute('data-time-part', part);
+                    option.setAttribute('data-time-value', pad(i));
+                    option.setAttribute('aria-pressed', 'false');
+                    list.appendChild(option);
+                }
+            };
+            appendOptions(hourList, 'hour', 24);
+            appendOptions(minuteList, 'minute', 60);
+            var syncOptions = function () {
+                var parts = (timeInput.value || '').split(':');
+                hour = parseInt(parts[0], 10);
+                minute = parseInt(parts[1], 10);
+                if (isNaN(hour)) {
+                    hour = 0;
+                }
+                if (isNaN(minute)) {
+                    minute = 0;
+                }
+                display.textContent = pad(hour) + ':' + pad(minute);
+                Array.prototype.forEach.call(panel.querySelectorAll('.post-time-option'), function (option) {
+                    var part = option.getAttribute('data-time-part');
+                    var optionValue = Number(option.getAttribute('data-time-value'));
+                    option.setAttribute('aria-pressed', optionValue === (part === 'hour' ? hour : minute) ? 'true' : 'false');
+                });
+            };
+            panel.addEventListener('click', function (event) {
+                var button = event.target.closest ? event.target.closest('button') : null;
+                if (!button || !panel.contains(button)) {
+                    return;
+                }
+                if (button.hasAttribute('data-time-part')) {
+                    var parts = (timeInput.value || '').split(':');
+                    var nextHour = parseInt(parts[0], 10);
+                    var nextMinute = parseInt(parts[1], 10);
+                    if (isNaN(nextHour)) {
+                        nextHour = hour;
+                    }
+                    if (isNaN(nextMinute)) {
+                        nextMinute = minute;
+                    }
+                    if (button.getAttribute('data-time-part') === 'hour') {
+                        nextHour = Number(button.getAttribute('data-time-value'));
+                    } else {
+                        nextMinute = Number(button.getAttribute('data-time-value'));
+                    }
+                    setTime(pad(nextHour) + ':' + pad(nextMinute));
+                    syncOptions();
+                    return;
+                }
+                if (button.hasAttribute('data-time-now')) {
+                    var now = new Date();
+                    setTime(pad(now.getHours()) + ':' + pad(now.getMinutes()));
+                    syncOptions();
+                    return;
+                }
+                if (button.hasAttribute('data-time-done')) {
+                    closePicker();
+                    timeTrigger.focus();
+                }
+            });
+            syncOptions();
+            return panel;
+        };
+        dateTrigger.addEventListener('click', function () {
+            if (activePicker && activePicker.trigger === dateTrigger) {
+                closePicker();
+                return;
+            }
+            showPicker(buildDatePanel(), dateTrigger);
+        });
+        timeTrigger.addEventListener('click', function () {
+            if (activePicker && activePicker.trigger === timeTrigger) {
+                closePicker();
+                return;
+            }
+            showPicker(buildTimePanel(), timeTrigger);
+        });
+    }
+
     enableAvatarFallback();
     enableRangeOutputs();
     enableLevers();
@@ -736,5 +1093,6 @@
     enableSlugLowercase();
     enablePostTagPicker();
     enablePostStatusPreview();
+    enablePostDatePickers();
     initializeEditor();
 }());

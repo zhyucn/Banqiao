@@ -10,7 +10,6 @@
 
 declare(strict_types=1);
 
-use Banqiao\System\HtmlSanitizer;
 use Banqiao\System\TermRepository;
 
 $detail = $detail ?? false;
@@ -19,8 +18,6 @@ $cardTags = $tags ?? ($detail ? [] : TermRepository::tagsForPost((int) $post['id
 $postUrl = post_url($post);
 $postTimestamp = strtotime((string) $post['published_at']);
 $postIso = date('c', $postTimestamp !== false ? $postTimestamp : time());
-$plainForReading = HtmlSanitizer::plainText((string) $post['content']);
-$readMinutes = max(1, (int) ceil(mb_strlen($plainForReading) / 300));
 $categoryUrl = !empty($post['category_slug'])
     ? url('/category/' . rawurlencode((string) $post['category_slug']))
     : '';
@@ -96,7 +93,7 @@ if (!$detail && ($bodyClass ?? '') === 'page-home') {
                 <span class="post-pin-badge<?= $pinScope === 'global' ? ' is-global' : '' ?>"><?= e($pinLabel) ?></span>
             <?php endif; ?>
             <time datetime="<?= e($postIso) ?>"><?= e(format_date((string) $post['published_at'], 'Y.m.d')) ?></time>
-            <span class="post-reading-time"><?= $readMinutes ?> 分钟阅读</span>
+            <span class="post-card-views"><?= $viewCount ?> 次阅读</span>
         </div>
         <h2 class="post-card-title"><a href="<?= e($postUrl) ?>"><?= e((string) $post['title']) ?></a></h2>
         <p class="post-card-excerpt"><?= e($cardExcerpt) ?></p>

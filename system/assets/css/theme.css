@@ -1488,7 +1488,7 @@ a.meta-category:hover {
 }
 
 .post-card-meta time::before,
-.post-reading-time::before {
+.post-card-views::before {
     content: "·";
     margin-right: 9px;
     color: #b0bfb9;
@@ -3601,7 +3601,7 @@ a.meta-category:hover {
         gap: 7px;
     }
 
-    .post-reading-time::before {
+    .post-card-views::before {
         display: none;
     }
 

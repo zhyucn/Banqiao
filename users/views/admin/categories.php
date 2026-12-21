@@ -16,15 +16,6 @@ $categoryFormAction = $isEditing
     ? url('/admin/categories/' . (int) $editing['id'])
     : url('/admin/categories');
 ?>
-<?php if ($errors !== []) : ?>
-    <div class="admin-alert admin-alert-error" role="alert">
-        <span class="admin-alert-icon">!</span>
-        <div><strong>请修正以下问题</strong><ul><?php foreach ($errors as $error) :
-            ?><li><?= e($error) ?></li><?php
-                                         endforeach; ?></ul></div>
-    </div>
-<?php endif; ?>
-
 <div class="admin-columns admin-columns-aside">
     <section class="admin-card admin-card-flush" aria-labelledby="categories-list-title">
         <header class="admin-card-head admin-card-head-padded">
@@ -110,6 +101,13 @@ $categoryFormAction = $isEditing
                 <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?><?= $isEditing ? '保存分类' : '创建分类' ?></button>
                 <?php if ($isEditing) : ?>
                     <a class="admin-button admin-button-ghost" href="<?= e(url('/admin/categories')) ?>">取消编辑</a>
+                <?php endif; ?>
+                <?php if ($errors !== []) : ?>
+                    <ul class="form-actions-error" role="alert">
+                        <?php foreach ($errors as $error) : ?>
+                            <li><?= e($error) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
                 <?php endif; ?>
             </div>
         </form>

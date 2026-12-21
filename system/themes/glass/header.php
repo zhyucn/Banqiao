@@ -87,6 +87,7 @@ if ($calendarYear < 1970 || $calendarYear > 2100) {
     $calendarMonth = (int) date('n');
 }
 $calendarStyle = setting('calendar_style', 'month') === 'heatmap' ? 'heatmap' : 'month';
+$colorfulTags = setting('tag_style', 'colorful') !== 'default';
 if ($calendarStyle === 'heatmap') {
     $calendarHeatmapCounts = PostRepository::dailyCountsForYear($calendarYear);
 } else {
@@ -125,7 +126,7 @@ $flashes = take_flashes();
         <meta property="og:url" content="<?= e($canonical) ?>">
     <?php endif; ?>
 </head>
-<body class="<?= e(trim($bodyClass . (Appearance::hasBackgroundImage() ? ' has-theme-background' : ''))) ?>">
+<body class="<?= e(trim($bodyClass . (Appearance::hasBackgroundImage() ? ' has-theme-background' : '') . ($colorfulTags ? ' has-colorful-tags' : ''))) ?>">
 <a class="skip-link" href="#main-content">跳到正文</a>
 <header class="site-header" aria-label="站点页头">
     <div class="site-header-bar glass-panel">

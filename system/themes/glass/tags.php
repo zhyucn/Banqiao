@@ -11,6 +11,7 @@ $visibleTags = array_values(array_filter(
     static fn (array $tag): bool => (int) $tag['post_count'] > 0
 ));
 $visibleTags = array_slice($visibleTags, 0, 18);
+$colorfulTags = $colorfulTags ?? (setting('tag_style', 'colorful') !== 'default');
 $activeTagSlug = '';
 if (preg_match('~^/tag/([a-z0-9-]+)~', banqiao_request_path(), $tagPathMatch) === 1) {
     $activeTagSlug = $tagPathMatch[1];
@@ -29,11 +30,13 @@ if (preg_match('~^/tag/([a-z0-9-]+)~', banqiao_request_path(), $tagPathMatch) ==
                 <?php
                 $tagSize = min(3, (int) floor(((int) $tag['post_count']) / 2));
                 $isActiveTag = $activeTagSlug === (string) $tag['slug'];
+                $tagHue = tag_color_hue((string) $tag['slug']);
                 ?>
                 <a
                     class="tag-chip tag-size-<?= $tagSize ?><?= $isActiveTag ? ' is-active' : '' ?>"
                     href="<?= e(url('/tag/' . rawurlencode((string) $tag['slug']))) ?>"
                     <?= $isActiveTag ? 'aria-current="page"' : '' ?>
+                    <?= $colorfulTags ? 'style="--tag-hue: ' . $tagHue . '"' : '' ?>
                 >
                     <span>#</span><?= e((string) $tag['name']) ?><small><?= (int) $tag['post_count'] ?></small>
                 </a>

@@ -196,6 +196,19 @@ function post_canonical_url(array $post): string
 }
 
 /**
+ * 为彩色标签生成稳定色相，让同一标签在不同页面保持相同颜色。
+ */
+function tag_color_hue(string $slug): int
+{
+    $slug = trim($slug);
+    if ($slug === '') {
+        return 160;
+    }
+
+    return (int) (hexdec(substr(md5($slug), 0, 6)) % 360);
+}
+
+/**
  * 将页脚中的 Markdown 风格链接转换为锚点；标签和地址分别转义，交由 HTML 清洗器再次校验。
  */
 function footer_markdown_links(string $text): string

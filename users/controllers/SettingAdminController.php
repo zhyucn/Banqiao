@@ -70,6 +70,7 @@ final class SettingAdminController extends AdminBaseController
 
     private const STYLE_KEYS = [
         'calendar_style',
+        'tag_style',
         'site_logo_mode',
         'theme_bg_color',
         'theme_color_text',
@@ -388,12 +389,14 @@ final class SettingAdminController extends AdminBaseController
                 $input[$key] = $default;
             }
             $input['calendar_style'] = setting('calendar_style', 'month') === 'heatmap' ? 'heatmap' : 'month';
+            $input['tag_style'] = 'colorful';
             SettingRepository::updateMany($input);
             flash('success', '样式已恢复默认。');
             redirect($this->tabbedPath('/admin/settings/style', ['calendar', 'brand', 'appearance']));
         }
 
         $input['calendar_style'] = $input['calendar_style'] === 'heatmap' ? 'heatmap' : 'month';
+        $input['tag_style'] = $input['tag_style'] === 'default' ? 'default' : 'colorful';
         if (!in_array($input['site_logo_mode'], ['logo', 'title', 'both'], true)) {
             $input['site_logo_mode'] = 'both';
         }
@@ -554,6 +557,7 @@ final class SettingAdminController extends AdminBaseController
             'comment_gray_keywords' => '',
             'comment_gray_threshold' => '3',
             'calendar_style' => 'month',
+            'tag_style' => 'colorful',
         ]);
         $settings = [];
         foreach ($keys as $key) {

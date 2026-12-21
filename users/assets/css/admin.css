@@ -2680,6 +2680,10 @@ kbd {
     line-height: 1.5;
 }
 
+.settings-tag-style {
+    margin-top: 22px;
+}
+
 .gravatar-source-picker {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     max-width: none;

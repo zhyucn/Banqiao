@@ -1634,6 +1634,32 @@ a.meta-category:hover {
     background: rgba(78, 126, 108, 0.07);
 }
 
+/* ---------- 彩色标签 ---------- */
+
+.has-colorful-tags .tag-chip,
+.has-colorful-tags .tag-pill {
+    color: hsl(var(--tag-hue, 160) 56% 34%);
+    border-color: hsl(var(--tag-hue, 160) 44% 68% / 0.48);
+    background: hsl(var(--tag-hue, 160) 68% 93% / 0.86);
+}
+
+.has-colorful-tags .tag-chip > span,
+.has-colorful-tags .tag-pill span {
+    color: hsl(var(--tag-hue, 160) 62% 43%);
+}
+
+.has-colorful-tags .tag-chip small {
+    color: hsl(var(--tag-hue, 160) 34% 43%);
+}
+
+.has-colorful-tags .tag-chip:hover,
+.has-colorful-tags .tag-chip.is-active,
+.has-colorful-tags .tag-pill:hover {
+    color: hsl(var(--tag-hue, 160) 64% 27%);
+    border-color: hsl(var(--tag-hue, 160) 48% 56% / 0.62);
+    background: hsl(var(--tag-hue, 160) 70% 89% / 0.98);
+}
+
 .read-more {
     display: inline-flex;
     align-items: center;

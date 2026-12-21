@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 站点设置 → 样式：日历样式、Logo、背景、配色与玻璃卡片效果。
+ * 站点设置 → 样式：日历与标签样式、Logo、背景、配色与玻璃卡片效果。
  *
  * @var array<string, string> $settings
  * @var list<string> $errors
@@ -24,8 +24,9 @@ if (!isset($logoModeOrder[$logoMode])) {
     $logoMode = 'both';
 }
 $logoModeIndex = $logoModeOrder[$logoMode];
+$tagStyle = ($settings['tag_style'] ?? 'colorful') === 'default' ? 'default' : 'colorful';
 $styleTabs = [
-    'calendar' => ['label' => '日历样式', 'panel' => 'settings-style'],
+    'calendar' => ['label' => '日历与标签样式', 'panel' => 'settings-style'],
     'brand' => ['label' => 'Logo 与背景', 'panel' => 'settings-brand-layout'],
     'appearance' => ['label' => '整体配色与卡片效果', 'panel' => 'settings-appearance-layout'],
 ];
@@ -63,11 +64,11 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
             <section class="admin-card" id="settings-style" aria-labelledby="settings-style-title" role="tabpanel" data-tab-panel="calendar"<?= $activeTab === 'calendar' ? '' : ' hidden' ?>>
                 <header class="admin-card-head admin-card-head-compact">
                     <div>
-                        <p class="admin-eyebrow">Style · Calendar</p>
-                        <h2 id="settings-style-title">日历样式</h2>
+                        <p class="admin-eyebrow">Style · Calendar &amp; Tags</p>
+                        <h2 id="settings-style-title">日历与标签样式</h2>
                     </div>
                 </header>
-                <p class="settings-card-desc">选择前台侧栏的日历显示方式。</p>
+                <p class="settings-card-desc">选择前台侧栏的日历显示方式，以及侧栏、文章卡片和文章底部标签的配色样式。</p>
                 <span class="form-field-label" id="setting-calendar-style-label">日历显示样式</span>
                 <div class="calendar-style-picker" role="radiogroup" aria-labelledby="setting-calendar-style-label">
                     <label class="calendar-style-option">
@@ -84,6 +85,25 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
                             <small>按年显示每天的发布热力图，可切换年份与滑动查看。</small>
                         </span>
                     </label>
+                </div>
+                <div class="settings-tag-style">
+                    <span class="form-field-label" id="setting-tag-style-label">标签样式</span>
+                    <div class="calendar-style-picker" role="radiogroup" aria-labelledby="setting-tag-style-label">
+                        <label class="calendar-style-option">
+                            <input id="setting-tag-default" name="tag_style" type="radio" value="default"<?= $tagStyle !== 'colorful' ? ' checked' : '' ?>>
+                            <span class="calendar-style-option-body">
+                                <strong>默认标签</strong>
+                                <small>沿用站点主色，保持简洁统一。</small>
+                            </span>
+                        </label>
+                        <label class="calendar-style-option">
+                            <input id="setting-tag-colorful" name="tag_style" type="radio" value="colorful"<?= $tagStyle === 'colorful' ? ' checked' : '' ?>>
+                            <span class="calendar-style-option-body">
+                                <strong>彩色标签</strong>
+                                <small>按标签随机生成不同颜色，让侧栏与文章中的标签更有层次。</small>
+                            </span>
+                        </label>
+                    </div>
                 </div>
             </section>
 

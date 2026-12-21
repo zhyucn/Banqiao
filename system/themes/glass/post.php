@@ -14,6 +14,7 @@ use Banqiao\System\HtmlSanitizer;
 use Banqiao\System\TermRepository;
 
 $detail = $detail ?? false;
+$colorfulTags = $colorfulTags ?? (setting('tag_style', 'colorful') !== 'default');
 $cardTags = $tags ?? ($detail ? [] : TermRepository::tagsForPost((int) $post['id']));
 $postUrl = post_url($post);
 $postTimestamp = strtotime((string) $post['published_at']);
@@ -71,7 +72,7 @@ if (!$detail && ($bodyClass ?? '') === 'page-home') {
                 <span class="article-footer-label"><?= icon('tag') ?>标签</span>
                 <div class="article-tags">
                     <?php foreach ($cardTags as $tag) : ?>
-                        <a class="tag-pill" href="<?= e(url('/tag/' . rawurlencode((string) $tag['slug']))) ?>">
+                        <a class="tag-pill" href="<?= e(url('/tag/' . rawurlencode((string) $tag['slug']))) ?>"<?= $colorfulTags ? ' style="--tag-hue: ' . tag_color_hue((string) $tag['slug']) . '"' : '' ?>>
                             <span>#</span><?= e((string) $tag['name']) ?>
                         </a>
                     <?php endforeach; ?>
@@ -100,7 +101,7 @@ if (!$detail && ($bodyClass ?? '') === 'page-home') {
         <div class="post-card-footer">
             <div class="post-card-tags">
                 <?php foreach (array_slice($cardTags, 0, 3) as $tag) : ?>
-                    <a class="tag-pill tag-pill-soft" href="<?= e(url('/tag/' . rawurlencode((string) $tag['slug']))) ?>">
+                    <a class="tag-pill tag-pill-soft" href="<?= e(url('/tag/' . rawurlencode((string) $tag['slug']))) ?>"<?= $colorfulTags ? ' style="--tag-hue: ' . tag_color_hue((string) $tag['slug']) . '"' : '' ?>>
                         <span>#</span><?= e((string) $tag['name']) ?>
                     </a>
                 <?php endforeach; ?>

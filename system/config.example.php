@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 return [
     'app' => [
-        'version' => '0.4.31',
+        'version' => '0.4.32',
         'debug' => false,
         'key' => '请替换为至少 32 字节的随机密钥',
         'timezone' => 'Asia/Shanghai',

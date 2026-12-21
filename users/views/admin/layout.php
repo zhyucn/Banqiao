@@ -111,7 +111,6 @@ $adminFlashes = take_flashes();
                 <?= icon('eye') ?><span>查看前台</span><?= icon('arrow-right') ?>
             </a>
             <div class="admin-sidebar-meta">
-                <span>Banqiao <?= e(BANQIAO_VERSION) ?></span>
                 <span><?= e(date('Y年n月j日')) ?></span>
             </div>
         </div>

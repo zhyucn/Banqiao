@@ -680,6 +680,49 @@
         sync();
     }
 
+    function enablePostStatusPreview() {
+        var preview = document.querySelector('[data-post-status-preview]');
+        var published = document.getElementById('post-status-published');
+        var draft = document.getElementById('post-status-draft');
+        var date = document.getElementById('post-date');
+        var time = document.getElementById('post-time');
+        if (!preview || !published || !draft || !date || !time) {
+            return;
+        }
+        var update = function () {
+            preview.classList.remove('is-scheduled', 'is-error');
+            if (draft.checked) {
+                preview.textContent = '当前状态：草稿 · 不会自动发布';
+                return;
+            }
+            if (!date.value || !time.value) {
+                preview.textContent = '请填写完整的文章日期与时间。';
+                preview.classList.add('is-error');
+                return;
+            }
+            var timestamp = new Date(date.value + 'T' + time.value + ':00').getTime();
+            if (isNaN(timestamp)) {
+                preview.textContent = '文章日期格式不正确，请填写完整的年月日与时分。';
+                preview.classList.add('is-error');
+                return;
+            }
+            if (timestamp > Date.now()) {
+                preview.textContent = '当前状态：定时发送 · 将于 ' + date.value + ' ' + time.value + ' 自动发布';
+                preview.classList.add('is-scheduled');
+                return;
+            }
+            preview.textContent = '当前状态：发布 · 将公开展示';
+        };
+        [published, draft].forEach(function (input) {
+            input.addEventListener('change', update);
+        });
+        [date, time].forEach(function (input) {
+            input.addEventListener('input', update);
+            input.addEventListener('change', update);
+        });
+        update();
+    }
+
     enableAvatarFallback();
     enableRangeOutputs();
     enableLevers();
@@ -692,5 +735,6 @@
     enableGravatarSourcePicker();
     enableSlugLowercase();
     enablePostTagPicker();
+    enablePostStatusPreview();
     initializeEditor();
 }());

@@ -21,7 +21,7 @@ final class PostAdminController extends AdminBaseController
     public function index(): string
     {
         $status = query_str('status');
-        if (!in_array($status, ['draft', 'published'], true)) {
+        if (!in_array($status, ['draft', 'published', 'scheduled'], true)) {
             $status = '';
         }
         $search = mb_substr(query_str('search'), 0, 80);
@@ -38,6 +38,7 @@ final class PostAdminController extends AdminBaseController
             'counts' => [
                 'all' => PostRepository::adminCount('', ''),
                 'published' => PostRepository::adminCount('published', ''),
+                'scheduled' => PostRepository::adminCount('scheduled', ''),
                 'draft' => PostRepository::adminCount('draft', ''),
             ],
         ], '文章管理');
@@ -60,6 +61,7 @@ final class PostAdminController extends AdminBaseController
             abort(404);
         }
         $tags = TermRepository::tagsForPost($id);
+        $publishedTimestamp = strtotime((string) ($post['published_at'] ?? ''));
 
         return $this->renderForm($post, [
             'title' => (string) $post['title'],
@@ -67,7 +69,8 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => (string) $post['excerpt'],
             'content' => (string) $post['content'],
             'status' => (string) $post['status'],
-            'published_at' => $this->formatDateTimeLocal((string) ($post['published_at'] ?? '')),
+            'published_at_date' => $publishedTimestamp !== false ? date('Y-m-d', $publishedTimestamp) : date('Y-m-d'),
+            'published_at_time' => $publishedTimestamp !== false ? date('H:i', $publishedTimestamp) : date('H:i'),
             'category_id' => (int) ($post['category_id'] ?? 0),
             'allow_comments' => (int) $post['allow_comments'],
             'tags' => implode(', ', array_column($tags, 'name')),
@@ -114,14 +117,16 @@ final class PostAdminController extends AdminBaseController
         $categoryId = $categoryId !== null && $categoryId > 0 ? $categoryId : null;
         $allowComments = post_str('allow_comments') === '1' ? 1 : 0;
         $tagsInput = post_str('tags');
-        $publishedAtInput = post_str('published_at');
+        $publishedDateInput = post_str('published_at_date');
+        $publishedTimeInput = post_str('published_at_time');
 
         $form = [
             'title' => $title,
             'excerpt' => $excerpt,
             'content' => $contentInput,
             'status' => $status,
-            'published_at' => $publishedAtInput,
+            'published_at_date' => $publishedDateInput,
+            'published_at_time' => $publishedTimeInput,
             'category_id' => $categoryId ?? 0,
             'allow_comments' => $allowComments,
             'tags' => $tagsInput,
@@ -163,12 +168,17 @@ final class PostAdminController extends AdminBaseController
         $publishedAt = $existing !== null && (string) ($existing['published_at'] ?? '') !== ''
             ? (string) $existing['published_at']
             : null;
-        if ($publishedAtInput !== '') {
-            $parsedPublishedAt = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $publishedAtInput);
-            if ($parsedPublishedAt === false || $parsedPublishedAt->format('Y-m-d\TH:i') !== $publishedAtInput) {
-                $errors[] = '文章日期格式不正确，请填写完整的年月日与时分。';
+        if ($publishedDateInput !== '' || $publishedTimeInput !== '') {
+            if ($publishedDateInput === '' || $publishedTimeInput === '') {
+                $errors[] = '请完整填写文章日期与时间。';
             } else {
-                $publishedAt = $parsedPublishedAt->format('Y-m-d H:i:s');
+                $publishedInput = $publishedDateInput . ' ' . $publishedTimeInput;
+                $parsedPublishedAt = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $publishedInput);
+                if ($parsedPublishedAt === false || $parsedPublishedAt->format('Y-m-d H:i') !== $publishedInput) {
+                    $errors[] = '文章日期格式不正确，请填写完整的年月日与时分。';
+                } else {
+                    $publishedAt = $parsedPublishedAt->format('Y-m-d H:i:s');
+                }
             }
         }
 
@@ -258,7 +268,8 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => '',
             'content' => '',
             'status' => 'published',
-            'published_at' => date('Y-m-d\TH:i'),
+            'published_at_date' => date('Y-m-d'),
+            'published_at_time' => date('H:i'),
             'category_id' => 0,
             'allow_comments' => 1,
             'tags' => '',
@@ -286,13 +297,4 @@ final class PostAdminController extends AdminBaseController
         ], $post === null ? '写文章' : '编辑文章');
     }
 
-    private function formatDateTimeLocal(string $value): string
-    {
-        if (trim($value) === '') {
-            return date('Y-m-d\TH:i');
-        }
-        $timestamp = strtotime($value);
-
-        return $timestamp === false ? date('Y-m-d\TH:i') : date('Y-m-d\TH:i', $timestamp);
-    }
 }

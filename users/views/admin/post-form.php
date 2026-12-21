@@ -18,6 +18,25 @@ $formAction = $isEdit ? url('/admin/posts/' . (int) $post['id']) : url('/admin/p
 $selectedCategory = (int) ($form['category_id'] ?? 0);
 $selectedStatus = (string) ($form['status'] ?? 'published');
 $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
+$publishedDateValue = (string) ($form['published_at_date'] ?? '');
+$publishedTimeValue = (string) ($form['published_at_time'] ?? '');
+$publishedPreviewTimestamp = $publishedDateValue !== '' && $publishedTimeValue !== ''
+    ? strtotime($publishedDateValue . ' ' . $publishedTimeValue)
+    : false;
+$statusPreviewText = '请填写完整的文章日期与时间。';
+$statusPreviewClass = ' is-error';
+if ($selectedStatus === 'draft') {
+    $statusPreviewText = '当前状态：草稿 · 不会自动发布';
+    $statusPreviewClass = '';
+} elseif ($publishedPreviewTimestamp !== false) {
+    if ($publishedPreviewTimestamp > time()) {
+        $statusPreviewText = '当前状态：定时发送 · 将于 ' . date('Y-m-d H:i', $publishedPreviewTimestamp) . ' 自动发布';
+        $statusPreviewClass = ' is-scheduled';
+    } else {
+        $statusPreviewText = '当前状态：发布 · 将公开展示';
+        $statusPreviewClass = '';
+    }
+}
 $commonTags = array_values(array_filter(
     $allTags,
     static fn (array $tag): bool => (int) ($tag['post_count'] ?? 0) > 0
@@ -103,7 +122,7 @@ foreach ($errors as $error) {
                 </header>
                 <div class="form-field">
                     <label id="post-status-label">文章状态</label>
-                    <div class="lever-control post-status-control" data-lever-control style="--lever-count: 2; --lever-index: <?= $selectedStatus === 'draft' ? 1 : 0 ?>;" role="radiogroup" aria-labelledby="post-status-label">
+                    <div class="lever-control post-status-control" data-lever-control style="--lever-count: 2; --lever-index: <?= $selectedStatus === 'draft' ? 1 : 0 ?>;" role="radiogroup" aria-labelledby="post-status-label" aria-describedby="post-status-preview">
                         <label class="lever-option">
                             <input id="post-status-published" name="status" type="radio" value="published"<?= $selectedStatus === 'published' ? ' checked' : '' ?>>
                             <span>发布</span>
@@ -113,11 +132,21 @@ foreach ($errors as $error) {
                             <span>草稿</span>
                         </label>
                     </div>
+                    <p class="post-status-preview<?= $statusPreviewClass ?>" id="post-status-preview" data-post-status-preview aria-live="polite"><?= e($statusPreviewText) ?></p>
                 </div>
-                <div class="form-field">
+                <div class="form-field post-date-field">
                     <label for="post-date">文章日期</label>
-                    <input id="post-date" name="published_at" type="datetime-local" step="60" value="<?= e((string) ($form['published_at'] ?? '')) ?>">
-                    <small class="form-help">可自由修改年月日与时分，精确到分钟；留空时新文章使用当前时间，已有日期保持不变。</small>
+                    <div class="post-date-control">
+                        <div class="post-date-part">
+                            <span class="post-date-caption" aria-hidden="true">日期</span>
+                            <input id="post-date" name="published_at_date" type="date" value="<?= e($publishedDateValue) ?>" aria-label="文章日期（年-月-日）" aria-describedby="post-date-help post-status-preview">
+                        </div>
+                        <div class="post-date-part">
+                            <span class="post-date-caption" aria-hidden="true">时间</span>
+                            <input id="post-time" name="published_at_time" type="time" step="60" value="<?= e($publishedTimeValue) ?>" aria-label="文章时间（时:分）" aria-describedby="post-date-help post-status-preview">
+                        </div>
+                    </div>
+                    <small class="form-help" id="post-date-help">可自由修改年月日与时分，精确到分钟；未来时间会自动转为定时发送。</small>
                 </div>
                 <div class="form-field">
                     <label for="post-category">所属分类</label>

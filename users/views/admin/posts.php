@@ -7,7 +7,7 @@
  * @var array{page: int, perPage: int, total: int, pages: int, offset: int} $pagination
  * @var string $status
  * @var string $search
- * @var array{all: int, published: int, draft: int} $counts
+ * @var array{all: int, published: int, scheduled: int, draft: int} $counts
  */
 
 declare(strict_types=1);
@@ -15,6 +15,7 @@ declare(strict_types=1);
 $postFilters = [
     '' => ['label' => '全部', 'count' => (int) $counts['all']],
     'published' => ['label' => '已发布', 'count' => (int) $counts['published']],
+    'scheduled' => ['label' => '定时发送', 'count' => (int) $counts['scheduled']],
     'draft' => ['label' => '草稿', 'count' => (int) $counts['draft']],
 ];
 $postListQuery = array_filter(['status' => $status, 'search' => $search], static fn (string $v): bool => $v !== '');
@@ -73,6 +74,8 @@ $postListQuery = array_filter(['status' => $status, 'search' => $search], static
                         $postEditUrl = url('/admin/posts/' . (int) $post['id'] . '/edit');
                         $postPublicUrl = post_url($post);
                         $postPublicPath = (string) (parse_url($postPublicUrl, PHP_URL_PATH) ?? '');
+                        $displayStatus = post_display_status($post);
+                        $displayStatusLabel = post_status_label($post);
                         ?>
                         <tr>
                             <td>
@@ -81,7 +84,7 @@ $postListQuery = array_filter(['status' => $status, 'search' => $search], static
                             </td>
                             <td><?= e((string) ($post['category_name'] ?? '未分类')) ?></td>
                             <td>
-                                <span class="admin-status admin-status-<?= e((string) $post['status']) ?>"><?= $post['status'] === 'published' ? '已发布' : '草稿' ?></span>
+                                <span class="admin-status admin-status-<?= e($displayStatus) ?>"><?= e($displayStatusLabel) ?></span>
                             </td>
                             <td>
                                 <?php if ($post['published_at'] !== null) : ?>
@@ -95,7 +98,7 @@ $postListQuery = array_filter(['status' => $status, 'search' => $search], static
                                 <span class="admin-data-pair" title="评论数"><?= icon('comment') ?><?= (int) $post['comment_count'] ?></span>
                             </td>
                             <td class="admin-table-actions">
-                                <?php if ($post['status'] === 'published') : ?>
+                                <?php if ($displayStatus === 'published') : ?>
                                     <a class="admin-icon-button" href="<?= e($postPublicUrl) ?>" target="_blank" rel="noopener" aria-label="查看《<?= e((string) $post['title']) ?>》" title="查看文章"><?= icon('eye') ?></a>
                                 <?php endif; ?>
                                 <a class="admin-icon-button" href="<?= e($postEditUrl) ?>" aria-label="编辑《<?= e((string) $post['title']) ?>》" title="编辑"><?= icon('edit') ?></a>

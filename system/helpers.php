@@ -209,6 +209,30 @@ function tag_color_hue(string $slug): int
 }
 
 /**
+ * 将已发布且日期在未来的文章显示为“定时发送”。
+ */
+function post_display_status(array $post): string
+{
+    if ((string) ($post['status'] ?? '') !== 'published') {
+        return 'draft';
+    }
+    $publishedTimestamp = strtotime((string) ($post['published_at'] ?? ''));
+    if ($publishedTimestamp !== false && $publishedTimestamp > time()) {
+        return 'scheduled';
+    }
+
+    return 'published';
+}
+
+function post_status_label(array $post): string
+{
+    $labels = ['published' => '已发布', 'scheduled' => '定时发送', 'draft' => '草稿'];
+    $status = post_display_status($post);
+
+    return $labels[$status] ?? '草稿';
+}
+
+/**
  * 将页脚中的 Markdown 风格链接转换为锚点；标签和地址分别转义，交由 HTML 清洗器再次校验。
  */
 function footer_markdown_links(string $text): string

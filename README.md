@@ -26,7 +26,7 @@ Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个�
 
 ## 1. 功能概览
 
-- **文章**：草稿/发布、可自由修改文章日期、分类、标签与常用标签快捷选择、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
+- **文章**：草稿/发布/定时发送、可自由修改文章日期与时间、分类、标签与常用标签快捷选择、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
 - **编辑器**：离线版 Tiptap 3.35.3（`window.BanqiaoTiptap`，基于 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table`），支持标题、字体字号、行距、颜色、对齐、列表、引用、代码、链接、上下标、清除格式、表格、表情、全屏和本地图片上传；JavaScript 不可用时回退到原生 `textarea`。
 - **前台**：磨砂玻璃主题、可切换 Logo/标题、作者卡片、分类/随机彩色标签/日历或年度热力图/最新留言侧栏、友情链接页、搜索、登录和错误页。
 - **评论**：访客评论、回复、待审核/通过/垃圾状态、蜜罐、频率限制、可配置的登录/评论图形验证码、绝对屏蔽词与灰度屏蔽词/正则。
@@ -813,7 +813,7 @@ try {
 | 字段 | 允许值 | 说明 |
 | --- | --- | --- |
 | `users.role` | `admin`、`editor` | 两者均可进入后台；`Auth::isAdminRole()` 用于上传等管理员判断。 |
-| `posts.status` | `draft`、`published` | 前台只查询 `published` 且 `published_at <= now` 的文章；新建文章默认 `published`，仍可手动改为草稿。 |
+| `posts.status` | `draft`、`published` | 前台只查询 `published` 且 `published_at <= now` 的文章；新建文章默认 `published`，仍可手动改为草稿。状态为 `published` 但 `published_at` 晚于当前时间时，后台自动按“定时发送”显示，不新增数据库枚举。 |
 | `comments.status` | `pending`、`approved`、`spam` | 最新留言只取 `approved` 且顶级（`parent_id IS NULL`）的评论。 |
 | `friend_links.status` | `pending`、`approved`、`rejected` | 手动添加直接 `approved`；申请可自动审核或待审。 |
 | `friend_links.check_result` | `unchecked`、`ok`、`missing`、`unreachable`、`invalid` | 由 `FriendLinkService::resultLabel()` 转中文；未填写回链页面时跳过检测并保持 `unchecked`。 |

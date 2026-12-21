@@ -926,6 +926,11 @@ a {
     background: var(--sage-soft);
 }
 
+.admin-status-scheduled {
+    color: #3c6380;
+    background: #e4f0f7;
+}
+
 .admin-status-draft,
 .admin-status-pending,
 .admin-status-comment-pending {
@@ -1430,6 +1435,78 @@ a {
     font-size: 9px;
     font-weight: 600;
     opacity: 0.65;
+}
+
+.post-date-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 8px;
+}
+
+.post-date-part {
+    min-width: 0;
+}
+
+.post-date-caption {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--faint);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.post-date-part input {
+    width: 100%;
+    min-width: 0;
+    padding-right: 4px;
+    font-size: 12px;
+    color-scheme: light;
+}
+
+.post-date-part input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.post-status-preview {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.55;
+}
+
+.post-status-preview::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-top: 4px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 0 3px rgba(78, 126, 108, 0.12);
+}
+
+.post-status-preview.is-scheduled {
+    color: #3c6380;
+    font-weight: 600;
+}
+
+.post-status-preview.is-scheduled::before {
+    background: #5e8fa9;
+    box-shadow: 0 0 0 3px rgba(94, 143, 169, 0.13);
+}
+
+.post-status-preview.is-error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.post-status-preview.is-error::before {
+    background: #b55b4e;
+    box-shadow: 0 0 0 3px rgba(181, 91, 78, 0.12);
 }
 
 .form-help a {

@@ -199,9 +199,15 @@ final class PostRepository
     {
         $where = ['1 = 1'];
         $params = [];
-        if (in_array($status, ['draft', 'published'], true)) {
+        if ($status === 'draft') {
             $where[] = 'p.status = :status';
             $params['status'] = $status;
+        } elseif ($status === 'published') {
+            $where[] = "p.status = 'published' AND p.published_at <= :now";
+            $params['now'] = now();
+        } elseif ($status === 'scheduled') {
+            $where[] = "p.status = 'published' AND p.published_at > :now";
+            $params['now'] = now();
         }
         if ($search !== '') {
             $where[] = '(p.title LIKE :search_title OR p.slug LIKE :search_slug)';

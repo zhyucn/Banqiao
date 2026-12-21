@@ -60,13 +60,14 @@ declare(strict_types=1);
                     </thead>
                     <tbody>
                         <?php foreach ($latestPosts as $post) : ?>
+                            <?php $displayStatus = post_display_status($post); ?>
                             <tr>
                                 <td>
                                     <a class="admin-table-title" href="<?= e(url('/admin/posts/' . (int) $post['id'] . '/edit')) ?>"><?= e((string) $post['title']) ?></a>
                                     <small class="admin-table-subtitle"><?= e((string) ($post['category_name'] ?? '未分类')) ?> · <?= e((string) $post['slug']) ?></small>
                                 </td>
                                 <td>
-                                    <span class="admin-status admin-status-<?= e((string) $post['status']) ?>"><?= $post['status'] === 'published' ? '已发布' : '草稿' ?></span>
+                                    <span class="admin-status admin-status-<?= e($displayStatus) ?>"><?= e(post_status_label($post)) ?></span>
                                 </td>
                                 <td><time datetime="<?= e(date('c', strtotime((string) $post['updated_at']) ?: time())) ?>"><?= e(format_date((string) $post['updated_at'], 'Y-m-d H:i')) ?></time></td>
                                 <td class="admin-table-actions">

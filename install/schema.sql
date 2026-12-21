@@ -47,6 +47,7 @@ CREATE TABLE posts (
     content MEDIUMTEXT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'draft',
     allow_comments TINYINT(1) NOT NULL DEFAULT 1,
+    pin_scope VARCHAR(20) NOT NULL DEFAULT 'none',
     views INT UNSIGNED NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
@@ -58,7 +59,8 @@ CREATE TABLE posts (
     KEY idx_posts_user (user_id),
     CONSTRAINT fk_posts_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT fk_posts_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
-    CONSTRAINT chk_posts_status CHECK (status IN ('draft', 'published'))
+    CONSTRAINT chk_posts_status CHECK (status IN ('draft', 'published')),
+    CONSTRAINT chk_posts_pin_scope CHECK (pin_scope IN ('none', 'category', 'global'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE post_tags (

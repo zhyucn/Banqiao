@@ -110,11 +110,19 @@ final class PostRepository
         ?int $tagId = null,
         ?int $year = null,
         ?int $month = null,
-        string $search = ''
+        string $search = '',
+        bool $respectPins = true
     ): array {
         $filter = self::publishedFilter($categoryId, $tagId, $year, $month, $search);
-        $sql = self::SELECT . ' WHERE ' . $filter['sql']
-            . ' ORDER BY p.published_at DESC, p.id DESC LIMIT :limit OFFSET :offset';
+        $order = 'p.published_at DESC, p.id DESC';
+        if ($respectPins) {
+            if ($categoryId !== null) {
+                $order = "CASE p.pin_scope WHEN 'global' THEN 0 WHEN 'category' THEN 1 ELSE 2 END, " . $order;
+            } else {
+                $order = "CASE p.pin_scope WHEN 'global' THEN 0 ELSE 1 END, " . $order;
+            }
+        }
+        $sql = self::SELECT . ' WHERE ' . $filter['sql'] . ' ORDER BY ' . $order . ' LIMIT :limit OFFSET :offset';
         $statement = Database::pdo()->prepare($sql);
         foreach ($filter['params'] as $name => $value) {
             $statement->bindValue(':' . $name, $value);
@@ -226,8 +234,8 @@ final class PostRepository
     {
         $statement = Database::pdo()->prepare(
             'INSERT INTO posts (user_id, category_id, title, slug, excerpt, content, status, allow_comments, '
-            . 'published_at, created_at, updated_at) VALUES (:user_id, :category_id, :title, :slug, :excerpt, '
-            . ':content, :status, :allow_comments, :published_at, :created_at, :updated_at)'
+            . 'pin_scope, published_at, created_at, updated_at) VALUES (:user_id, :category_id, :title, :slug, :excerpt, '
+            . ':content, :status, :allow_comments, :pin_scope, :published_at, :created_at, :updated_at)'
         );
         $statement->execute([
             'user_id' => $data['user_id'],
@@ -238,6 +246,7 @@ final class PostRepository
             'content' => $data['content'],
             'status' => $data['status'],
             'allow_comments' => $data['allow_comments'],
+            'pin_scope' => $data['pin_scope'],
             'published_at' => $data['published_at'],
             'created_at' => $data['created_at'],
             'updated_at' => $data['updated_at'],
@@ -254,7 +263,7 @@ final class PostRepository
         $statement = Database::pdo()->prepare(
             'UPDATE posts SET category_id = :category_id, title = :title, slug = :slug, excerpt = :excerpt, '
             . 'content = :content, status = :status, allow_comments = :allow_comments, '
-            . 'published_at = :published_at, updated_at = :updated_at WHERE id = :id'
+            . 'pin_scope = :pin_scope, published_at = :published_at, updated_at = :updated_at WHERE id = :id'
         );
         $statement->execute([
             'category_id' => $data['category_id'],
@@ -264,6 +273,7 @@ final class PostRepository
             'content' => $data['content'],
             'status' => $data['status'],
             'allow_comments' => $data['allow_comments'],
+            'pin_scope' => $data['pin_scope'],
             'published_at' => $data['published_at'],
             'updated_at' => $data['updated_at'],
             'id' => $id,

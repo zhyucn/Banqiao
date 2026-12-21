@@ -271,7 +271,7 @@ final class FrontController
 
     public function feed(): string
     {
-        $posts = PostRepository::paginatePublished(20, 0);
+        $posts = PostRepository::paginatePublished(20, 0, null, null, null, null, '', false);
         $latestTimestamp = $posts !== [] ? strtotime((string) $posts[0]['published_at']) : time();
         $lastBuild = date(DATE_RSS, $latestTimestamp !== false ? $latestTimestamp : time());
 

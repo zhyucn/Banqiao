@@ -233,6 +233,24 @@ function post_status_label(array $post): string
 }
 
 /**
+ * 返回文章的置顶范围：none、category 或 global。
+ */
+function post_pin_scope(array $post): string
+{
+    $scope = (string) ($post['pin_scope'] ?? 'none');
+
+    return in_array($scope, ['category', 'global'], true) ? $scope : 'none';
+}
+
+function post_pin_label(array $post): string
+{
+    $labels = ['category' => '分类置顶', 'global' => '全局置顶'];
+    $scope = post_pin_scope($post);
+
+    return $labels[$scope] ?? '';
+}
+
+/**
  * 将页脚中的 Markdown 风格链接转换为锚点；标签和地址分别转义，交由 HTML 清洗器再次校验。
  */
 function footer_markdown_links(string $text): string

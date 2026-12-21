@@ -69,6 +69,7 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => (string) $post['excerpt'],
             'content' => (string) $post['content'],
             'status' => (string) $post['status'],
+            'pin_scope' => post_pin_scope($post),
             'published_at_date' => $publishedTimestamp !== false ? date('Y-m-d', $publishedTimestamp) : date('Y-m-d'),
             'published_at_time' => $publishedTimestamp !== false ? date('H:i', $publishedTimestamp) : date('H:i'),
             'category_id' => (int) ($post['category_id'] ?? 0),
@@ -113,6 +114,8 @@ final class PostAdminController extends AdminBaseController
         $contentInput = post_raw('content');
         $statusInput = post_str('status', 'published');
         $status = in_array($statusInput, ['draft', 'published'], true) ? $statusInput : 'published';
+        $pinScopeInput = post_str('pin_scope', 'none');
+        $pinScope = in_array($pinScopeInput, ['none', 'category', 'global'], true) ? $pinScopeInput : 'none';
         $categoryId = post_int('category_id');
         $categoryId = $categoryId !== null && $categoryId > 0 ? $categoryId : null;
         $allowComments = post_str('allow_comments') === '1' ? 1 : 0;
@@ -125,6 +128,7 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => $excerpt,
             'content' => $contentInput,
             'status' => $status,
+            'pin_scope' => $pinScope,
             'published_at_date' => $publishedDateInput,
             'published_at_time' => $publishedTimeInput,
             'category_id' => $categoryId ?? 0,
@@ -144,6 +148,9 @@ final class PostAdminController extends AdminBaseController
             $errors[] = '所选分类不存在，请重新选择。';
             $categoryId = null;
             $form['category_id'] = 0;
+        }
+        if ($pinScope === 'category' && $categoryId === null) {
+            $errors[] = '分类置顶需要先选择所属分类。';
         }
 
         $cleanContent = '';
@@ -224,6 +231,7 @@ final class PostAdminController extends AdminBaseController
             'content' => $cleanContent,
             'status' => $status,
             'allow_comments' => $allowComments,
+            'pin_scope' => $pinScope,
             'published_at' => $publishedAt,
             'updated_at' => $now,
         ];
@@ -268,6 +276,7 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => '',
             'content' => '',
             'status' => 'published',
+            'pin_scope' => 'none',
             'published_at_date' => date('Y-m-d'),
             'published_at_time' => date('H:i'),
             'category_id' => 0,

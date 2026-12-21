@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 轻量数据库迁移：补充评论回复字段，并将文章地址重编为顺序的 post-N。
+ * 轻量数据库迁移：补充评论回复与文章置顶字段，并将文章地址重编为顺序的 post-N。
  *
  * 运行：php scripts/migrate.php
  */
@@ -114,6 +114,25 @@ if ($constraint !== false && (int) $constraint->fetchColumn() === 0) {
          FOREIGN KEY (parent_id) REFERENCES comments (id) ON DELETE SET NULL'
     );
     echo "已添加 comments.parent_id 外键。\n";
+}
+
+$pinScopeColumn = $pdo->query("SHOW COLUMNS FROM posts LIKE 'pin_scope'")->fetch();
+if ($pinScopeColumn === false) {
+    $pdo->exec("ALTER TABLE posts ADD COLUMN pin_scope VARCHAR(20) NOT NULL DEFAULT 'none' AFTER allow_comments");
+    echo "已添加 posts.pin_scope 置顶范围字段。\n";
+}
+
+$pinScopeConstraint = $pdo->query(
+    "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'posts'
+       AND CONSTRAINT_NAME = 'chk_posts_pin_scope' AND CONSTRAINT_TYPE = 'CHECK'"
+);
+if ($pinScopeConstraint !== false && (int) $pinScopeConstraint->fetchColumn() === 0) {
+    $pdo->exec(
+        "ALTER TABLE posts ADD CONSTRAINT chk_posts_pin_scope
+         CHECK (pin_scope IN ('none', 'category', 'global'))"
+    );
+    echo "已添加 posts.pin_scope 约束。\n";
 }
 
 $legacyPosts = (int) $pdo->query("SELECT COUNT(*) FROM posts WHERE slug NOT REGEXP '^post-[0-9]+$'")->fetchColumn();

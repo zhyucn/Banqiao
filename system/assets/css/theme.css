@@ -1494,6 +1494,26 @@ a.meta-category:hover {
     color: #b0bfb9;
 }
 
+.post-pin-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    color: #8a5b3d;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    background: var(--peach-soft);
+}
+
+.post-pin-badge.is-global {
+    color: var(--sage-deep);
+    background: var(--sage-soft);
+}
+
 .post-card-title {
     margin: 0 0 10px;
     font-family: var(--font-serif);
@@ -1892,6 +1912,17 @@ a.meta-category:hover {
     margin-bottom: 16px;
     color: var(--faint);
     font-size: 12px;
+}
+
+.article-meta-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.article-meta-stat .icon {
+    width: 15px;
+    height: 15px;
 }
 
 .meta-separator {

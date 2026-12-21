@@ -17,6 +17,8 @@ $isEdit = $post !== null;
 $formAction = $isEdit ? url('/admin/posts/' . (int) $post['id']) : url('/admin/posts');
 $selectedCategory = (int) ($form['category_id'] ?? 0);
 $selectedStatus = (string) ($form['status'] ?? 'published');
+$selectedPinScope = post_pin_scope($form);
+$pinScopeIndex = $selectedPinScope === 'category' ? 1 : ($selectedPinScope === 'global' ? 2 : 0);
 $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
 $publishedDateValue = (string) ($form['published_at_date'] ?? '');
 $publishedTimeValue = (string) ($form['published_at_time'] ?? '');
@@ -162,6 +164,24 @@ foreach ($errors as $error) {
                             <option value="<?= (int) $category['id'] ?>"<?= $selectedCategory === (int) $category['id'] ? ' selected' : '' ?>><?= e((string) $category['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
+                </div>
+                <div class="form-field">
+                    <label id="post-pin-scope-label">置顶设置</label>
+                    <div class="lever-control post-pin-control" data-lever-control style="--lever-count: 3; --lever-index: <?= $pinScopeIndex ?>;" role="radiogroup" aria-labelledby="post-pin-scope-label" aria-describedby="post-pin-scope-help">
+                        <label class="lever-option">
+                            <input id="post-pin-none" name="pin_scope" type="radio" value="none"<?= $selectedPinScope === 'none' ? ' checked' : '' ?>>
+                            <span>不置顶</span>
+                        </label>
+                        <label class="lever-option">
+                            <input id="post-pin-category" name="pin_scope" type="radio" value="category"<?= $selectedPinScope === 'category' ? ' checked' : '' ?>>
+                            <span>分类置顶</span>
+                        </label>
+                        <label class="lever-option">
+                            <input id="post-pin-global" name="pin_scope" type="radio" value="global"<?= $selectedPinScope === 'global' ? ' checked' : '' ?>>
+                            <span>全局置顶</span>
+                        </label>
+                    </div>
+                    <small class="form-help" id="post-pin-scope-help">全局置顶会在首页及分类、标签、归档与搜索结果中优先展示；分类置顶仅在所属分类页优先展示，需先选择分类。</small>
                 </div>
                 <div class="form-field">
                     <label for="post-tags">标签</label>

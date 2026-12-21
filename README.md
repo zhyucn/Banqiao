@@ -26,7 +26,7 @@ Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个�
 
 ## 1. 功能概览
 
-- **文章**：草稿/发布/定时发送、可自由修改文章日期与时间（自定义日历和时间弹层）、分类、标签与常用标签快捷选择、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
+- **文章**：草稿/发布/定时发送、全局/分类置顶、可自由修改文章日期与时间（自定义日历和时间弹层）、分类、标签与常用标签快捷选择、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
 - **编辑器**：离线版 Tiptap 3.35.3（`window.BanqiaoTiptap`，基于 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table`），支持标题、字体字号、行距、颜色、对齐、列表、引用、代码、链接、上下标、清除格式、表格、表情、全屏和本地图片上传；JavaScript 不可用时回退到原生 `textarea`。
 - **前台**：磨砂玻璃主题、可切换 Logo/标题、作者卡片、分类/随机彩色标签/日历或年度热力图/最新留言侧栏、友情链接页、搜索、登录和错误页。
 - **评论**：访客评论、回复、待审核/通过/垃圾状态、蜜罐、频率限制、可配置的登录/评论图形验证码、绝对屏蔽词与灰度屏蔽词/正则。
@@ -159,7 +159,7 @@ Banqiao/
 │   └── style.css  # 安装向导专用样式。
 ├── scripts/  # CLI 维护脚本
 │   ├── .htaccess  # 禁止通过 Web 访问 scripts 目录。
-│   ├── migrate.php  # 幂等 CLI 数据库迁移：补充历史表和字段并重编顺序文章地址。
+│   ├── migrate.php  # 幂等 CLI 数据库迁移：补充历史表、字段（含文章置顶范围）并重编顺序文章地址。
 │   └── recheck-links.php  # CLI 友情链接检测入口：仅执行到期的定时复查，可配合系统计划任务。
 ├── storage/  # 不可公开的运行时目录
 │   ├── logs/  # 应用/安装/PHP 错误日志
@@ -795,7 +795,7 @@ try {
 | `users` | 管理员/编辑账号 | `username`、`email` 唯一；`role` 为 `admin`/`editor`；`password_hash`。 |
 | `categories` | 文章分类 | `slug` 唯一、`name`、`description`、`sort_order`。 |
 | `tags` | 文章标签 | `name`、`slug` 均唯一。 |
-| `posts` | 文章 | `user_id` → users，`category_id` → categories（删除分类时置空）；`slug` 唯一；`status` 为 `draft`/`published`；`allow_comments`、`views`、`published_at`。 |
+| `posts` | 文章 | `user_id` → users，`category_id` → categories（删除分类时置空）；`slug` 唯一；`status` 为 `draft`/`published`；`allow_comments`、`pin_scope`、`views`、`published_at`。 |
 | `post_tags` | 文章-标签多对多 | 联合主键 `(post_id, tag_id)`；两端删除均级联。 |
 | `comments` | 评论/回复 | `post_id` → posts（级联）、`user_id` → users（置空）、`parent_id` → comments（置空）；`status` 为 `pending`/`approved`/`spam`。 |
 | `settings` | 站点设置键值 | 主键 `name`，值 `value`。 |
@@ -815,6 +815,7 @@ try {
 | --- | --- | --- |
 | `users.role` | `admin`、`editor` | 两者均可进入后台；`Auth::isAdminRole()` 用于上传等管理员判断。 |
 | `posts.status` | `draft`、`published` | 前台只查询 `published` 且 `published_at <= now` 的文章；新建文章默认 `published`，仍可手动改为草稿。状态为 `published` 但 `published_at` 晚于当前时间时，后台自动按“定时发送”显示，不新增数据库枚举。 |
+| `posts.pin_scope` | `none`、`category`、`global` | `global` 在首页及分类、标签、归档与搜索结果中优先排序；`category` 仅在所属分类页优先排序。RSS 保持时间顺序。 |
 | `comments.status` | `pending`、`approved`、`spam` | 最新留言只取 `approved` 且顶级（`parent_id IS NULL`）的评论。 |
 | `friend_links.status` | `pending`、`approved`、`rejected` | 手动添加直接 `approved`；申请可自动审核或待审。 |
 | `friend_links.check_result` | `unchecked`、`ok`、`missing`、`unreachable`、`invalid` | 由 `FriendLinkService::resultLabel()` 转中文；未填写回链页面时跳过检测并保持 `unchecked`。 |
@@ -907,7 +908,7 @@ try {
 php scripts/migrate.php
 ```
 
-仅允许 CLI 执行（Web 访问 403）。脚本幂等：补充旧版本缺失的友情链接表/字段，并将文章 slug 重编为顺序的 `post-1`、`post-2`……；重编会改变旧文章地址，执行前备份数据库。全新安装已包含完整结构和顺序地址，无需运行。
+仅允许 CLI 执行（Web 访问 403）。脚本幂等：补充旧版本缺失的友情链接表/字段、评论回复与文章置顶范围字段，并将文章 slug 重编为顺序的 `post-1`、`post-2`……；重编会改变旧文章地址，执行前备份数据库。全新安装已包含完整结构和顺序地址，无需运行。
 
 ### 14.2 到期友情链接复查
 

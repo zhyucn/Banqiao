@@ -76,10 +76,15 @@ $postListQuery = array_filter(['status' => $status, 'search' => $search], static
                         $postPublicPath = (string) (parse_url($postPublicUrl, PHP_URL_PATH) ?? '');
                         $displayStatus = post_display_status($post);
                         $displayStatusLabel = post_status_label($post);
+                        $pinScope = post_pin_scope($post);
+                        $pinLabel = post_pin_label($post);
                         ?>
                         <tr>
                             <td>
                                 <a class="admin-table-title" href="<?= e($postEditUrl) ?>"><?= e((string) $post['title']) ?></a>
+                                <?php if ($pinLabel !== '') : ?>
+                                    <span class="admin-pin-badge<?= $pinScope === 'global' ? ' is-global' : '' ?>"><?= e($pinLabel) ?></span>
+                                <?php endif; ?>
                                 <small class="admin-table-subtitle"><?= e($postPublicPath !== '' ? $postPublicPath : '/post/' . (string) $post['slug']) ?></small>
                             </td>
                             <td><?= e((string) ($post['category_name'] ?? '未分类')) ?></td>

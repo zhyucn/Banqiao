@@ -30,6 +30,7 @@ const ICONS = {
     alignJustify: '<path d="M4 6h16"/><path d="M4 10h16"/><path d="M4 14h16"/><path d="M4 18h16"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/>',
+    sparkles: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
     table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 4v16"/><path d="M15 4v16"/>',
     emoji: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
     textColor: '<path d="m7 19 5-14 5 14"/><path d="M9.5 13h5"/><path d="M4 22h16"/>',
@@ -834,6 +835,44 @@ export function createEditor(mount, options = {}) {
         }
     });
     insertGroup.appendChild(imageButton);
+    if (typeof options.generateAiImage === 'function') {
+        const aiImageButton = createButton(
+            'AI配图（800×400）',
+            svgIcon('sparkles') + '<span class="tiptap-ai-label">AI配图</span>',
+            async function () {
+                if (aiImageButton.disabled) {
+                    return;
+                }
+                aiImageButton.disabled = true;
+                setStatus('正在根据文章内容生成 800×400 AI 配图，请稍候…', 'info', 0);
+                try {
+                    const result = await options.generateAiImage({ content: editor.getHTML() });
+                    const url = result && typeof result === 'object' ? result.url : result;
+                    if (!url || typeof url !== 'string') {
+                        throw new Error('AI 配图生成失败，请稍后重试。');
+                    }
+                    const alt = result && typeof result === 'object' && result.alt
+                        ? String(result.alt)
+                        : 'AI配图';
+                    editor.chain().focus().insertContentAt(editor.state.selection.to, {
+                        type: 'image',
+                        attrs: { src: url, alt: alt }
+                    }).run();
+                    setStatus('AI 配图已生成并插入正文（800×400）。', 'success', 3200);
+                } catch (error) {
+                    setStatus(
+                        error && error.message ? error.message : 'AI 配图生成失败，请稍后重试。',
+                        'error',
+                        6500
+                    );
+                } finally {
+                    aiImageButton.disabled = false;
+                }
+            },
+            'tiptap-ai-image-button'
+        );
+        insertGroup.appendChild(aiImageButton);
+    }
     let tableButton;
     tableButton = addPopupAttributes(createButton('插入表格', svgIcon('table'), function () {
         if (editor.isActive('table')) {

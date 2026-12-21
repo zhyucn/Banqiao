@@ -6,6 +6,7 @@ namespace Banqiao\Users\Controllers;
 
 use DateTimeImmutable;
 use Throwable;
+use Banqiao\System\AiImageGenerator;
 use Banqiao\System\Controllers\AdminBaseController;
 use Banqiao\System\Csrf;
 use Banqiao\System\Database;
@@ -303,6 +304,9 @@ final class PostAdminController extends AdminBaseController
             'categories' => TermRepository::categories(),
             'allTags' => TermRepository::tags(),
             'uploadUrl' => url('/admin/upload?csrf=' . rawurlencode(Csrf::token())),
+            'aiImageUrl' => AiImageGenerator::isEnabled()
+                ? url('/admin/ai-image?csrf=' . rawurlencode(Csrf::token()))
+                : '',
         ], $post === null ? '写文章' : '编辑文章');
     }
 

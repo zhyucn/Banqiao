@@ -52,6 +52,7 @@ $featureTabs = [
     'avatar' => ['label' => 'Gravatar 头像源', 'panel' => 'settings-gravatar'],
     'links' => ['label' => '友情链接', 'panel' => 'settings-friend-links'],
     'comments' => ['label' => '评论安全与邮件', 'panel' => 'settings-comment-safety'],
+    'ai' => ['label' => 'AI 配图', 'panel' => 'settings-ai-image'],
 ];
 $pseudoStaticServer = $settings['pseudo_static_server'] ?? 'apache';
 if (!in_array($pseudoStaticServer, ['apache', 'iis', 'nginx', 'lighttpd'], true)) {
@@ -446,6 +447,9 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
             </section>
             <?php require __DIR__ . '/settings-mail.php'; ?>
             </div>
+            <section class="admin-card feature-card settings-ai-card" id="settings-ai-image" role="tabpanel" aria-labelledby="feature-tab-ai" data-tab-panel="ai"<?= $activeTab === 'ai' ? '' : ' hidden' ?>>
+                <?php require __DIR__ . '/settings-ai-image.php'; ?>
+            </section>
         </div>
 
         <div class="settings-submit-row">

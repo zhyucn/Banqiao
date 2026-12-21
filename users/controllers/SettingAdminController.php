@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Banqiao\Users\Controllers;
 
 use Throwable;
+use Banqiao\System\AiImageGenerator;
 use Banqiao\System\Appearance;
 use Banqiao\System\CommentMailer;
 use Banqiao\System\CommentSafety;
@@ -86,6 +87,11 @@ final class SettingAdminController extends AdminBaseController
         'mail_inbox_encryption',
         'mail_inbox_username',
         'mail_inbox_password',
+        'ai_image_enabled',
+        'ai_image_protocol',
+        'ai_image_api_url',
+        'ai_image_api_key',
+        'ai_image_model',
     ];
 
     private const STYLE_KEYS = [
@@ -198,6 +204,8 @@ final class SettingAdminController extends AdminBaseController
         $settings['mail_inbox_password_set'] = setting('mail_inbox_password', '') !== '';
         $settings['mail_smtp_password'] = '';
         $settings['mail_inbox_password'] = '';
+        $settings['ai_image_api_key_set'] = setting('ai_image_api_key', '') !== '';
+        $settings['ai_image_api_key'] = '';
 
         return $this->renderGroup('settings-features', '功能', $settings, [], 200);
     }
@@ -214,6 +222,10 @@ final class SettingAdminController extends AdminBaseController
         $input['mail_inbox_password'] = $inboxPasswordInput === ''
             ? setting('mail_inbox_password', '')
             : $inboxPasswordInput;
+        $aiImageKeyInput = post_str('ai_image_api_key');
+        $input['ai_image_api_key'] = $aiImageKeyInput === ''
+            ? setting('ai_image_api_key', '')
+            : $aiImageKeyInput;
         $gravatarMode = post_str('gravatar_source_mode');
         if (!in_array($gravatarMode, ['official', 'cravatar', 'custom'], true)) {
             $gravatarMode = self::gravatarSourceMode($input['gravatar_sources']);
@@ -281,6 +293,9 @@ final class SettingAdminController extends AdminBaseController
         if (!in_array($input['mail_inbox_protocol'], ['none', 'pop3', 'imap'], true)) {
             $input['mail_inbox_protocol'] = 'none';
         }
+        $input['ai_image_protocol'] = AiImageGenerator::normalizeProtocol($input['ai_image_protocol']);
+        $input['ai_image_api_url'] = trim($input['ai_image_api_url']);
+        $input['ai_image_model'] = trim($input['ai_image_model']);
         $flagKeys = [
             'seo_auto_description',
             'seo_auto_keywords',
@@ -292,6 +307,7 @@ final class SettingAdminController extends AdminBaseController
             'comment_safety_enabled',
             'sitemap_enabled',
             'mail_reply_enabled',
+            'ai_image_enabled',
         ];
         foreach ($flagKeys as $flagKey) {
             $input[$flagKey] = $input[$flagKey] === '1' ? '1' : '0';
@@ -341,6 +357,9 @@ final class SettingAdminController extends AdminBaseController
             'mail_from_name' => [0, 80, '发件人名称'],
             'mail_smtp_username' => [0, 190, '发信用户名'],
             'mail_inbox_username' => [0, 190, '收信用户名'],
+            'ai_image_api_url' => [0, 500, 'AI 配图 API 地址'],
+            'ai_image_model' => [0, 120, 'AI 配图模型名称'],
+            'ai_image_api_key' => [0, 500, 'AI 配图 API 密钥'],
         ];
         foreach ($limits as $key => [$min, $max, $label]) {
             $length = mb_strlen($input[$key]);
@@ -405,6 +424,20 @@ final class SettingAdminController extends AdminBaseController
                 $errors[] = '选择 POP3/IMAP 收信协议后请填写收信用户名。';
             }
         }
+        if ($input['ai_image_api_url'] !== '' && !AiImageGenerator::isValidApiUrl($input['ai_image_api_url'])) {
+            $errors[] = 'AI 配图 API 地址需为有效的 http(s) 地址，且不能包含用户名、查询参数或片段。';
+        }
+        if ($input['ai_image_enabled'] === '1') {
+            if ($input['ai_image_api_url'] === '') {
+                $errors[] = '启用 AI 配图前请填写 API 地址。';
+            }
+            if ($input['ai_image_model'] === '') {
+                $errors[] = '启用 AI 配图前请填写模型名称。';
+            }
+            if ($input['ai_image_api_key'] === '') {
+                $errors[] = '启用 AI 配图前请填写 API 密钥。';
+            }
+        }
         if ($gravatarMode === 'official') {
             $input['gravatar_sources'] = self::GRAVATAR_OFFICIAL_SOURCE;
         } elseif ($gravatarMode === 'cravatar') {
@@ -464,6 +497,8 @@ final class SettingAdminController extends AdminBaseController
             $input['mail_inbox_password'] = '';
             $input['mail_smtp_password_set'] = setting('mail_smtp_password', '') !== '';
             $input['mail_inbox_password_set'] = setting('mail_inbox_password', '') !== '';
+            $input['ai_image_api_key'] = '';
+            $input['ai_image_api_key_set'] = setting('ai_image_api_key', '') !== '';
             return $this->renderGroup('settings-features', '功能', $input, $errors, 422);
         }
 
@@ -494,7 +529,7 @@ final class SettingAdminController extends AdminBaseController
         } else {
             flash('success', '功能设置已保存。');
         }
-        redirect($this->tabbedPath('/admin/settings/features', ['seo', 'avatar', 'links', 'comments']));
+        redirect($this->tabbedPath('/admin/settings/features', ['seo', 'avatar', 'links', 'comments', 'ai']));
     }
 
     public function testMailConnection(): string
@@ -690,6 +725,7 @@ final class SettingAdminController extends AdminBaseController
             self::FOOTER_DEFAULTS,
             FriendLinkService::PAGE_DEFAULTS,
             CommentMailer::DEFAULTS,
+            AiImageGenerator::DEFAULTS,
             [
             'posts_per_page' => '6',
             'comment_moderation' => '1',

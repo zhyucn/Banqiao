@@ -28,6 +28,7 @@ Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个�
 
 - **文章**：草稿/发布/定时发送、全局/分类置顶、可自由修改文章日期与时间（自定义日历和时间弹层）、分类、标签与常用标签快捷选择、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
 - **编辑器**：离线版 Tiptap 3.35.3（`window.BanqiaoTiptap`，基于 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table`），支持标题、字体字号、行距、颜色、对齐、列表、引用、代码、链接、上下标、清除格式、表格、表情、全屏和本地图片上传；JavaScript 不可用时回退到原生 `textarea`。
+- **AI 配图**：后台“站点设置 → 功能 → AI 配图”可启用并配置 OpenAI 兼容或 Google Gemini 协议的 API 地址、模型和密钥；文章编辑器工具栏的“AI配图”按钮根据标题、摘要和正文生成并保存 800×400 JPG，自动插入正文。
 - **前台**：磨砂玻璃主题、可切换 Logo/标题、作者卡片、分类/随机彩色标签/日历或年度热力图/最新留言侧栏、友情链接页、搜索、登录和错误页。
 - **评论**：访客评论、回复、待审核/通过/垃圾状态、蜜罐、频率限制、可配置的登录/评论图形验证码、绝对屏蔽词与灰度屏蔽词/正则；可选评论自动邮件回复，博主回复有邮箱且允许通知的原评论时发送邮件，支持 SMTP 发信及 POP3/IMAP 收信连接测试。
 - **友情链接**：公开申请、手动添加、审核/拒绝、拖拽排序、定时复查、远程回链检测；检测时固定 DNS 结果并验证 TLS 证书。
@@ -39,7 +40,7 @@ Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个�
 ## 2. 环境要求
 
 - PHP **8.1+**，推荐 PHP 8.2 或 8.4。
-- PHP 扩展：`pdo_mysql`、`mbstring`、`openssl`、`fileinfo`、`dom`、`gd`、`session`；友情链接复查和 IP 地区查询还需要 `curl`。
+- PHP 扩展：`pdo_mysql`、`mbstring`、`openssl`、`fileinfo`、`dom`、`gd`、`session`；友情链接复查、IP 地区查询和 AI 配图还需要 `curl`。
 - MySQL **8.0+** 或 MariaDB **10.6+**。
 - Web 服务器：Apache 2.4（`mod_rewrite`、`mod_headers`）、Nginx + PHP-FPM，或 IIS 7+（FastCGI + URL Rewrite Module 2.x）。
 - 本地开发可使用 PHP 内置服务器，但不要用于公网生产。
@@ -86,7 +87,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 ### 3.3 升级
 
 - 先备份数据库和 `system/config.php`，再替换程序文件；不要删除 `content/uploads/`、`storage/`、`system/config.php` 和 `install/.installed`。
-- 有数据库结构变更的版本运行 `php scripts/migrate.php`。该脚本可重复执行；全新安装已包含完整结构，不需要迁移。
+- 有数据库结构变更的版本运行 `php scripts/migrate.php`。该脚本可重复执行；全新安装已包含完整结构，不需要迁移。当前未发布版本的迁移脚本还会把未修改的旧版评论邮件默认模板更新为博主回复通知模板，自定义模板不会被覆盖。
 - 升级后确认 `VERSION`、页面版本、登录、文章与伪静态规则正常。
 - **0.4.27 修正配置示例中的本机地址：`site.url` 留空由安装器写入实际访问地址，示例数据库端口改为通用默认 `3306`；数据库表结构未变更**。从 0.4.26 升级可备份后直接替换程序文件，继续使用原 `system/config.php` 即可，无需运行迁移脚本。
 - **0.4.28 新增 Gravatar 官方源、Cravatar 国内镜像与自定义多源头像源选项；数据库表结构未变更**。从 0.4.27 升级可备份后直接替换程序文件，无需运行迁移脚本。
@@ -103,7 +104,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 | `index.php`、`router.php` | HTTP 入口与 PHP 内置服务器开发路由。 |
 | `system/bootstrap.php` | 定义常量、加载助手函数和自动加载器、加载配置、启动会话、初始化数据库与错误处理。 |
 | `system/helpers.php` | 全局辅助函数（URL、转义、设置、输入、响应、日志、日期、分页等）。 |
-| `system/routes.php` | 注册 60 条 GET/POST 路由。 |
+| `system/routes.php` | 注册 61 条 GET/POST 路由。 |
 | `system/classes/` | 核心服务、Repository、安全组件、渲染器与基础控制器。 |
 | `system/classes/Controllers/` | 前台、认证、验证码、评论、友情链接控制器。 |
 | `system/themes/glass/` | 前台原生 PHP 模板与组件。 |
@@ -144,7 +145,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 
 ### 5.1 纯净安装包文件树
 
-以下是纯净安装包中的全部 **117** 个文件（包括本 README 和 `CHANGELOG.md`）。每行 `#` 后是该文件的职责。
+以下是纯净安装包中的全部 **120** 个文件（包括本 README 和 `CHANGELOG.md`）。每行 `#` 后是该文件的职责。
 
 ```text
 Banqiao/
@@ -160,7 +161,7 @@ Banqiao/
 │   └── style.css  # 安装向导专用样式。
 ├── scripts/  # CLI 维护脚本
 │   ├── .htaccess  # 禁止通过 Web 访问 scripts 目录。
-│   ├── migrate.php  # 幂等 CLI 数据库迁移：补充历史表、文章置顶范围与评论邮件回复字段，并重编顺序文章地址。
+│   ├── migrate.php  # 幂等 CLI 迁移：补充历史表、文章置顶范围与评论邮件回复字段，更新旧版邮件模板，并重编顺序文章地址。
 │   └── recheck-links.php  # CLI 友情链接检测入口：仅执行到期的定时复查，可配合系统计划任务。
 ├── storage/  # 不可公开的运行时目录
 │   ├── logs/  # 应用/安装/PHP 错误日志
@@ -183,9 +184,10 @@ Banqiao/
 │   │   │   ├── AdminBaseController.php  # 后台控制器基类：requireAdmin 鉴权并把 adminUser 注入模板。
 │   │   │   ├── AuthController.php  # 登录页、登录提交（限流/验证码/地区限制）与注销。
 │   │   │   ├── CaptchaController.php  # 输出 image/png 会话验证码并禁止缓存。
-│   │   │   ├── CommentController.php  # 访客评论/回复：CSRF、蜜罐、限流、验证码、审核状态、邮件回复选择与自动发信。
+│   │   │   ├── CommentController.php  # 访客评论/回复：CSRF、蜜罐、限流、验证码、审核状态；博主回复有邮箱且允许通知的原评论时发送邮件。
 │   │   │   ├── FriendLinkController.php  # 前台友情链接页与公开申请提交。
 │   │   │   └── FrontController.php  # 前台页面控制器：首页、文章、分类、标签、归档、搜索、RSS 与 Sitemap。
+│   │   ├── AiImageGenerator.php  # AI 配图：OpenAI 兼容 / Gemini 请求、文章内容提示词、800×400 图片保存。
 │   │   ├── Appearance.php  # 外观设置值：Logo、背景图、配色、玻璃卡片与安全 CSS。
 │   │   ├── Auth.php  # 登录态、角色校验、密码哈希与登录失败键。
 │   │   ├── Captcha.php  # 会话图形验证码：按 login/comment 分别生成、校验、渲染 PNG。
@@ -214,7 +216,7 @@ Banqiao/
 │   │   ├── Sitemap.php  # 标准 XML Sitemap 生成：首页、已发布文章、分类、标签与归档。
 │   │   ├── Slug.php  # slug 合法性、生成和唯一性处理。
 │   │   ├── TermRepository.php  # categories/tags/post_tags 的分类标签读写和关联。
-│   │   ├── Uploader.php  # 上传图片校验：大小、真实 MIME、像素限制后使用 GD 重编码为随机文件名。
+│   │   ├── Uploader.php  # 图片校验与重编码：上传文件安全处理，或把 AI 返回图居中裁切为 800×400 JPG。
 │   │   ├── UserRepository.php  # users 表：登录用户、管理员、邮箱与密码更新。
 │   │   └── View.php  # 原生 PHP 模板渲染（render/admin/error/partial），extract 数据并隔离输出缓冲。
 │   ├── themes/  # 前台主题
@@ -240,13 +242,13 @@ Banqiao/
 │   ├── bootstrap.php  # 引导：路径/版本常量、自动加载、配置、时区、错误处理、会话与数据库初始化。
 │   ├── config.example.php  # 配置样例（app/db/site）；安装器据此生成 system/config.php。
 │   ├── helpers.php  # 全局辅助函数：转义、URL、设置、输入、响应、日志、日期、摘要和分页等。
-│   └── routes.php  # 返回 Router 实例并注册前台、登录与后台的全部 60 条路由。
+│   └── routes.php  # 返回 Router 实例并注册前台、登录与后台的全部 61 条路由。
 ├── users/  # 后台用户侧代码与资源
 │   ├── assets/  # 后台静态资源
 │   │   ├── css/  # 后台样式
 │   │   │   └── admin.css  # 后台布局、表单、导航、编辑器、外观预览和响应式样式。
 │   │   ├── js/  # 后台脚本
-│   │   │   └── admin.js  # 后台交互：导航、选项卡、编辑器初始化与上传、排序、外观预览、复制和确认。
+│   │   │   └── admin.js  # 后台交互：导航、选项卡、编辑器初始化、上传与 AI 配图、邮件模板预览、排序和外观预览。
 │   │   ├── vendor/  # 第三方离线依赖
 │   │   │   └── tiptap/  # Tiptap 编辑器离线产物
 │   │   │       ├── LICENSE-linkifyjs.txt  # linkifyjs 上游 MIT 许可证。
@@ -259,11 +261,12 @@ Banqiao/
 │   │   └── .htaccess  # 允许直接访问后台样式和脚本。
 │   ├── controllers/  # 后台控制器
 │   │   ├── AdminController.php  # 后台概览：统计、最新文章与运行环境。
+│   │   ├── AiImageController.php  # 管理员 AI 配图 JSON API：CSRF、同源、限流、文章内容校验与错误提示。
 │   │   ├── CommentAdminController.php  # 后台评论列表、审核状态切换和删除。
 │   │   ├── FriendLinkAdminController.php  # 后台手动添加、审核、拒绝、删除、复查与全量检测。
 │   │   ├── PostAdminController.php  # 后台文章列表、新建、编辑、删除与发布选项。
 │   │   ├── SecurityAdminController.php  # 安全中心：登录/评论验证码、后台 IP 地区限制、调试模式、修改密码。
-│   │   ├── SettingAdminController.php  # 站点基础设置、功能（SEO/伪静态/Sitemap/Gravatar/友链/评论安全与邮件）和样式设置。
+│   │   ├── SettingAdminController.php  # 站点基础设置、功能（SEO/伪静态/Sitemap/Gravatar/友链/评论安全与邮件/AI 配图）和样式设置。
 │   │   ├── TermAdminController.php  # 后台分类与标签的增删改和排序。
 │   │   └── UploadController.php  # 管理员图片上传 JSON API：CSRF、同源、限流、GD 重编码。
 │   ├── views/  # 后台视图
@@ -273,11 +276,12 @@ Banqiao/
 │   │       ├── dashboard.php  # 后台概览：统计卡、快捷行动、最新文章与环境信息。
 │   │       ├── layout.php  # 后台壳层：侧栏、顶栏、admin flash、主内容插槽与脚本。
 │   │       ├── links.php  # 功能页友情链接管理面板：审核、手动添加、拖拽排序、检测结果。
-│   │       ├── post-form.php  # 文章新建/编辑表单：标题、正文编辑器、文章日期、分类、常用标签、状态和上传 URL。
+│   │       ├── post-form.php  # 文章新建/编辑表单：标题、正文编辑器、文章日期、分类、常用标签、状态和上传 / AI 配图 URL。
 │   │       ├── posts.php  # 后台文章列表：状态/搜索筛选、分页和操作。
 │   │       ├── security.php  # 安全中心视图：验证码、IP 地区限制、调试模式与修改密码。
-│   │       ├── settings-features.php  # 功能设置：SEO/伪静态/Sitemap、Gravatar 源、友情链接与评论安全邮件布局。
-│   │       ├── settings-mail.php  # 自动回复邮件卡片：SMTP、POP3/IMAP、连接测试、可编辑 HTML 模板与预览弹窗。
+│   │       ├── settings-ai-image.php  # AI 配图设置：协议、API 地址、模型、密钥与 800×400 生成说明。
+│   │       ├── settings-features.php  # 功能设置：SEO/伪静态/Sitemap、Gravatar 源、友情链接、评论安全邮件与 AI 配图标签。
+│   │       ├── settings-mail.php  # 博主回复邮件通知卡片：SMTP、POP3/IMAP、连接测试、可编辑 HTML 模板、占位符说明与预览弹窗。
 │   │       ├── settings-style.php  # 样式设置：日历与标签样式、Logo/背景、配色、玻璃效果与实时预览。
 │   │       ├── settings.php  # 站点设置：站点信息、作者资料、显示互动和页脚。
 │   │       └── tags.php  # 后台标签列表与标签编辑表单。
@@ -305,7 +309,7 @@ Banqiao/
 | `scripts/build-editor.mjs` | 使用 esbuild 将 `scripts/editor/` 源码打包到 `users/assets/vendor/tiptap/`，并写出 VERSION 与许可证。 |
 | `scripts/editor/emoji-data.js` | 本地表情数据（9 个分类、搜索关键词）。 |
 | `scripts/editor/tiptap-editor.css` | Tiptap 编辑器、表格工具条与弹层的样式源文件。 |
-| `scripts/editor/tiptap-editor.js` | Tiptap 编辑器入口：扩展配置、工具栏、链接/表情/表格弹层、图片上传、全屏和表单同步。 |
+| `scripts/editor/tiptap-editor.js` | Tiptap 编辑器入口：扩展配置、工具栏、链接/表情/表格弹层、图片上传、AI 配图按钮、全屏和表单同步。 |
 | `phpcs.xml` | PHPCS 规则集：PSR-12、模板长行豁免、入口脚本 SideEffects 豁免。 |
 | `SECURITY.md` | 安全策略与漏洞报告说明。 |
 | `CONTRIBUTING.md` | 开发环境、测试、代码约定和 Pull Request 指南。 |
@@ -447,7 +451,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 
 ## 7. 页面路由
 
-路由表定义于 `system/routes.php`，共 **60** 条。处理器列省略命名空间：`FrontController` 等属于 `Banqiao\System\Controllers`，后台控制器属于 `Banqiao\Users\Controllers`。除特别说明外，GET 页面返回 HTML；后台页面在未登录时会被 `Auth::requireAdmin()` 重定向到 `/login`。
+路由表定义于 `system/routes.php`，共 **61** 条。处理器列省略命名空间：`FrontController` 等属于 `Banqiao\System\Controllers`，后台控制器属于 `Banqiao\Users\Controllers`。除特别说明外，GET 页面返回 HTML；后台页面在未登录时会被 `Auth::requireAdmin()` 重定向到 `/login`。
 
 | 方法 | 路径 | 处理器 | 作用 |
 | --- | --- | --- | --- |
@@ -495,8 +499,8 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | POST | `/admin/comments/{id}/delete` | `CommentAdminController::destroy` | 删除评论。 |
 | GET | `/admin/settings` | `SettingAdminController::edit` | 站点基础设置。 |
 | POST | `/admin/settings` | `SettingAdminController::update` | 保存基础设置与账号邮箱。 |
-| GET | `/admin/settings/features` | `SettingAdminController::features` | 功能设置；`tab=seo`、`avatar`、`links`、`comments` 可直达分组。 |
-| POST | `/admin/settings/features` | `SettingAdminController::updateFeatures` | 保存 SEO、Sitemap、伪静态、Gravatar、友链、评论安全与邮件回复设置；可选写入服务器规则。 |
+| GET | `/admin/settings/features` | `SettingAdminController::features` | 功能设置；`tab=seo`、`avatar`、`links`、`comments`、`ai` 可直达分组。 |
+| POST | `/admin/settings/features` | `SettingAdminController::updateFeatures` | 保存 SEO、Sitemap、伪静态、Gravatar、友链、评论安全、邮件回复与 AI 配图设置；可选写入服务器规则。 |
 | POST | `/admin/settings/features/mail/test` | `SettingAdminController::testMailConnection` | 使用已保存配置测试 SMTP、POP3 或 IMAP 邮件连接。 |
 | GET | `/admin/settings/features/links` | `FriendLinkAdminController::index` | 重定向到 `/admin/settings/features?tab=links#friend-links-manage`。 |
 | POST | `/admin/settings/features/links/add` | `FriendLinkAdminController::add` | 手动添加已通过友链。 |
@@ -511,6 +515,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | POST | `/admin/security` | `SecurityAdminController::update` | 保存验证码、后台 IP 地区限制与调试模式设置（调试模式写入 `system/config.php` 的 `app.debug`）。 |
 | POST | `/admin/security/password` | `SecurityAdminController::password` | 校验当前密码并修改管理员密码。 |
 | POST | `/admin/upload` | `UploadController::upload` | 管理员图片上传 JSON 接口。 |
+| POST | `/admin/ai-image` | `AiImageController::generate` | 根据文章标题、摘要与正文调用已配置的 AI 接口，保存并返回 800×400 本地图片。 |
 
 ## 8. 接口列表
 
@@ -528,8 +533,10 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | `POST /post/{slug}/comment` | `_csrf`、`parent_id`、`author_name`、`author_email`、`author_url`、`content`、可选 `captcha_code`、蜜罐 `website_confirm` | 登录用户使用站点作者名/邮箱；匿名访客需名称 2–40 字，评论 2–1500 字；每 IP 10 分钟最多 5 次。`parent_id` 必须指向同文章已通过评论。 |
 | `POST /links/apply` | `_csrf`、`site_name`、`site_url`、`description`、`avatar_url`、`backlink_url`、蜜罐 `website_confirm` | 名称 1–80 字，简介最多 255 字；URL 仅接受标准 http(s)；每 IP 每小时最多 5 次申请。 |
 | `POST /admin/upload` | 查询 `csrf`；multipart 字段 `file` | 仅登录管理员；JPG/PNG/WebP/GIF，最大 2 MB、5000 像素、1000 万像素；每管理员 10 分钟最多 30 次。 |
+| `POST /admin/ai-image` | 查询 `csrf`；JSON `title`、`excerpt`、`content` | 仅登录管理员；需先在功能设置启用 AI 配图并保存 API 协议、地址、模型和密钥；每管理员 10 分钟最多 10 次。成功返回 `ok`、`url`、`path`、`width=800`、`height=400`、`alt`；失败返回 `ok=false` 与 `message`。 |
 
 - **上传 JSON 返回**：成功 `200 {"ok":true,"url":"...","path":"content/uploads/YYYY/MM/<name>.<ext>","filename":"<name>.<ext>"}`；失败返回 `{"ok":false,"message":"..."}`，状态可能为 `401/403/405/419/422/429/500`，429 另带 `retry_after`。上传文件会校验真实 MIME 与像素限制，并用 GD 重新编码、随机命名；SVG 不在允许列表中。
+- **AI 配图 JSON 返回**：成功 `200 {"ok":true,"url":"...","path":"content/uploads/YYYY/MM/<name>.jpg","width":800,"height":400,"alt":"..."}`；失败返回 `{"ok":false,"message":"..."}`。接口会把源图居中裁切并缩放为 800×400，再以 JPG 重新编码保存。
 - **验证码接口**：`GET /captcha/login` 与 `GET /captcha/comment` 输出 150×48 PNG，绑定当前会话；成功提交后会失效。验证码是否启用由安全设置控制，管理员登录后评论不需要验证码。
 - **RSS**：`GET /feed` 返回 RSS 2.0；文章标题、链接、日期、分类、作者和正文片段均按 XML 规则转义。
 - **示例（登录）**：先 GET `/login` 并从表单取得 `_csrf`，保存 Cookie 后 POST：
@@ -552,10 +559,11 @@ curl -b cookies.txt -F "file=@photo.jpg" \
 
 ### 8.2 PHP 接口列表
 
-项目**没有定义 PHP `interface` 或 `trait`**；对外能力通过 `final class` 的静态公共方法、Repository 方法和受控的控制器方法提供。以下列出 `system/classes` 中 27 个核心类的全部公共方法（参数与返回值来自当前源码；`Router` 为实例方法，其余服务/仓储方法为静态方法）。
+项目**没有定义 PHP `interface` 或 `trait`**；对外能力通过 `final class` 的静态公共方法、Repository 方法和受控的控制器方法提供。以下列出 `system/classes` 中 28 个核心类的全部公共方法（参数与返回值来自当前源码；`Router` 为实例方法，其余服务/仓储方法为静态方法）。
 
 | 类 | 职责 | 公共方法（参数与返回值） |
 | --- | --- | --- |
+| `AiImageGenerator` | AI 配图生成 | `isEnabled() -> bool` · `normalizeProtocol(string $protocol) -> string` · `defaultApiUrl(string $protocol) -> string` · `defaultModel(string $protocol) -> string` · `isValidApiUrl(string $url) -> bool` · `generateForPost(array $post) -> array` |
 | `Appearance` | 外观设置值与安全 CSS 输出 | `values() -> array` · `logoUrl() -> string` · `logoMode() -> string` · `hasBackgroundImage() -> bool` · `styleTag() -> string` · `normalizeColor(string $value, string $default) -> string` |
 | `Auth` | 登录态、角色和密码 | `user() -> ?array` · `check() -> bool` · `id() -> ?int` · `login(array $user) -> void` · `logout() -> void` · `requireLogin() -> array` · `requireAdmin() -> array` · `isAdminRole(?array $user) -> bool` · `hashPassword(string $password) -> string` · `verifyPassword(string $password, string $hash) -> bool` · `needsRehash(string $hash) -> bool` · `loginAttemptKey(string $username) -> string` |
 | `Captcha` | 会话验证码 | `enabled(string $scope) -> bool` · `imageUrl(string $scope) -> string` · `issue(string $scope) -> string` · `verify(string $scope, string $input) -> bool` · `renderImage(string $scope) -> string` |
@@ -580,7 +588,7 @@ curl -b cookies.txt -F "file=@photo.jpg" \
 | `SidebarCards` | 侧栏卡片注册表 | `definitions() -> array` · `defaultOrder() -> array` · `normalize(string $raw) -> array` · `currentOrder() -> array` |
 | `Slug` | slug 生成与唯一性 | `isValid(string $slug) -> bool` · `make(string $text, string $fallbackPrefix = 'item') -> string` · `unique(PDO $pdo, string $table, string $base, ?int $exceptId = null) -> string` |
 | `TermRepository` | 分类与标签仓储 | `categories() -> array` · `tags() -> array` · `categoryBySlug(string $slug) -> ?array` · `tagBySlug(string $slug) -> ?array` · `categoryById(int $id) -> ?array` · `tagById(int $id) -> ?array` · `slugExists(string $table, string $slug, ?int $exceptId = null) -> bool` · `nameExists(string $table, string $name, ?int $exceptId = null) -> bool` · `createCategory(string $name, string $slug, string $description, int $sortOrder) -> int` · `deleteCategory(int $id) -> void` · `createTag(string $name, string $slug) -> int` · `updateTag(int $id, string $name, string $slug) -> void` · `deleteTag(int $id) -> void` · `findOrCreateTag(string $name) -> int` · `syncPostTags(int $postId, array $tagIds) -> void` · `tagsForPost(int $postId) -> array` |
-| `Uploader` | 图片校验与重编码 | `storeImage(array $file) -> array` |
+| `Uploader` | 图片校验与重编码 | `storeImage(array $file) -> array` · `storeGeneratedImage(string $bytes, int $targetWidth, int $targetHeight) -> array` |
 | `UserRepository` | 用户仓储 | `findById(int $id) -> ?array` · `findByUsername(string $username) -> ?array` · `findAdmin() -> ?array` · `updateEmail(int $id, string $email) -> void` · `updatePassword(int $id, string $passwordHash) -> void` · `emailExists(string $email, int $exceptId) -> bool` |
 | `View` | 模板渲染 | `render(string $template, array $data = []) -> string` · `admin(string $template, array $data = [], string $title = '') -> string` · `error(int $status, string $message = '') -> string` · `partial(string $file, array $data = []) -> string` |
 
@@ -893,15 +901,23 @@ try {
 
 - 后台在“站点设置 → 功能 → 评论安全与邮件”的“发信服务器配置（SMTP）”中配置服务器、端口、加密方式、用户名、密码、发件人邮箱与名称，在“收信服务器配置（POP3 / IMAP）”中配置可选收信服务器。访问 `POST /admin/settings/features/mail/test` 可使用已保存设置测试 SMTP、POP3 或 IMAP 连接，测试成功或失败提示直接显示在对应测试按钮旁，并自动滚动到该测试区域。
 - 评论表单的“接收回复邮件通知”开关默认勾选；启用评论自动邮件回复后始终显示，不再要求访客先输入邮箱。`CommentMailer::sendForReply()` 只在博主（后台角色）回复一篇已通过审核的评论、该回复已发布且原评论填写了有效邮箱并勾选接收通知时发送邮件。普通评论提交和后台“审核通过”操作不会发送邮件；原评论未勾选或没有有效邮箱时不发送。发送记录在原评论的 `email_reply_sent_at`/`email_reply_error` 字段。`Mailer` 使用纯 PHP Socket，支持 SSL、STARTTLS、AUTH PLAIN/LOGIN，并添加 `Auto-Submitted: auto-replied` 与 `X-Auto-Response-Suppress: All`。
-- 邮件主题与 HTML 模板可在后台编辑，支持 `{site_title}`、`{site_url}`、`{comment_author}`、`{comment_content}`、`{comment_status}`、`{post_title}`、`{post_url}`、`{year}` 占位符。发送博主回复通知时，`{comment_author}` 为原评论者，`{comment_content}` 为博主的回复内容；HTML 中用户内容会转义后渲染，评论内容换行转为 `<br>`。模板旁的“预览模板”使用当前未保存内容和示例占位数据，在沙箱 iframe 中展示效果。
+- 邮件主题与 HTML 模板可在后台编辑，默认主题为 `{reply_author} 回复了你的评论 - {site_title}`，默认正文是博主回复通知模板（包含原评论与博主回复，不再显示审核状态）。支持 `{site_title}`（站点名称）、`{site_url}`（站点首页地址）、`{post_title}`（文章标题）、`{post_url}`（文章地址）、`{comment_author}`（被回复的原评论者名称）、`{comment_content}`（博主的回复内容）、`{reply_author}`（回复者/博主名称）、`{original_comment}`（被回复的原评论内容）、`{comment_status}`（回复状态，通常为“已发布”）、`{year}`（当前年份）。HTML 中用户内容会转义后渲染，回复内容与原评论换行转为 `<br>`；后台占位符说明区逐项标注中文含义。模板旁的“预览模板”使用当前未保存内容和示例占位数据，在沙箱 iframe 中展示效果。`scripts/migrate.php` 只会把未修改的旧版默认模板替换为新版博主回复通知模板，自定义模板不会被覆盖。
 - `MailboxClient` 提供 POP3 与 IMAP 收信连接测试（纯 Socket，不依赖 PHP `imap` 扩展）；自动回复发信始终通过 SMTP。SMTP 与收信密码保存在 `settings` 表，不在后台页面回显。
 
 ### 12.7 其他网络边界
 
 - 除评论自动邮件回复的 SMTP 发信与 POP3/IMAP 连接测试外，没有内置短信、Webhook、OAuth、消息队列或第三方统计脚本。
+- AI 配图由管理员主动触发，服务器通过 cURL 请求后台配置的第三方图片接口；API 地址、模型、密钥与调用费用由管理员自行选择的服务商决定。
 - 站点 Logo/背景、文章图片上传均为本地文件；`Uploader` 只做 GD 解码/重编码，不发起网络请求。
 - `Captcha` 用 GD 生成 PNG，依赖 PHP `gd` 扩展，不调用外部验证码服务。
 - 所有出站请求都应设置明确超时、限制响应大小，并保持 TLS 证书验证开启；若服务器屏蔽 `ipwho.is` 或目标友链站点，相关功能会按各自失败路径返回中文提示，不会影响文章和评论主流程。
+
+### 12.8 AI 配图
+
+- 后台“站点设置 → 功能 → AI 配图”可启用功能并配置 API 协议、API 地址、模型名称与 API 密钥。支持 `OpenAI 兼容（Images API）`（默认 `https://api.openai.com/v1`、`gpt-image-1`）和 `Google Gemini（generateContent）`（默认 `https://generativelanguage.googleapis.com/v1beta`、`gemini-2.5-flash-image`）；切换协议会自动填入默认地址与模型，仍可按服务商文档修改。API 密钥保存后不回显，留空提交会保留旧密钥；与 SMTP 密码一样保存在 `settings` 表，请限制数据库与配置访问权限。
+- `AiImageGenerator` 将文章标题、摘要和去除 HTML 后的正文片段拼成中文配图提示词，请求 `/images/generations`（OpenAI 兼容，携带 Bearer 密钥，兼容 `b64_json` 与图片 URL 响应）或 `/models/{model}:generateContent`（Gemini，携带 `x-goog-api-key`，读取 `inlineData`）。请求使用 cURL，保持 TLS 证书验证、连接/总超时、协议限制和响应大小上限；API 地址需为不含用户名、查询参数或片段的 `http(s)` 基础地址。
+- 返回的图片会经 GD 解码、居中裁切并缩放为 **800×400** JPG，以随机文件名保存到 `content/uploads/YYYY/MM/`；编辑器工具栏的“AI配图”按钮会在当前光标位置插入该图片，替代文本使用文章标题。
+- `POST /admin/ai-image` 仅登录后台角色可用，校验 CSRF 与同源请求，并限制每管理员 10 分钟最多 10 次。请求 JSON 为 `{title, excerpt, content}`（最大 2 MB），成功返回 `{ok,url,path,width,height,alt}`，失败返回 `{ok:false,message}`。
 
 ## 13. 安全设计摘要
 

@@ -184,7 +184,6 @@ $avatarPreviewHtml = avatar_html(
 
     <div class="settings-submit-row">
         <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?>保存全部设置</button>
-        <a class="admin-button admin-button-ghost" href="<?= e(url('/')) ?>" target="_blank" rel="noopener"><?= icon('eye') ?>预览前台</a>
         <?php if ($errors !== []) : ?>
             <ul class="form-actions-error" role="alert">
                 <?php foreach ($errors as $error) : ?>

@@ -106,8 +106,8 @@ final class PostAdminController extends AdminBaseController
         $title = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', post_str('title')));
         $excerpt = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', post_str('excerpt')));
         $contentInput = post_raw('content');
-        $statusInput = post_str('status', 'draft');
-        $status = in_array($statusInput, ['draft', 'published'], true) ? $statusInput : 'draft';
+        $statusInput = post_str('status', 'published');
+        $status = in_array($statusInput, ['draft', 'published'], true) ? $statusInput : 'published';
         $categoryId = post_int('category_id');
         $categoryId = $categoryId !== null && $categoryId > 0 ? $categoryId : null;
         $allowComments = post_str('allow_comments') === '1' ? 1 : 0;
@@ -244,7 +244,7 @@ final class PostAdminController extends AdminBaseController
             'slug' => '',
             'excerpt' => '',
             'content' => '',
-            'status' => 'draft',
+            'status' => 'published',
             'category_id' => 0,
             'allow_comments' => 1,
             'tags' => '',

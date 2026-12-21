@@ -16,7 +16,7 @@ declare(strict_types=1);
 $isEdit = $post !== null;
 $formAction = $isEdit ? url('/admin/posts/' . (int) $post['id']) : url('/admin/posts');
 $selectedCategory = (int) ($form['category_id'] ?? 0);
-$selectedStatus = (string) ($form['status'] ?? 'draft');
+$selectedStatus = (string) ($form['status'] ?? 'published');
 $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
 $contentErrors = [];
 $generalErrors = [];

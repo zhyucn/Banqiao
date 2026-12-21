@@ -813,7 +813,7 @@ try {
 | 字段 | 允许值 | 说明 |
 | --- | --- | --- |
 | `users.role` | `admin`、`editor` | 两者均可进入后台；`Auth::isAdminRole()` 用于上传等管理员判断。 |
-| `posts.status` | `draft`、`published` | 前台只查询 `published` 且 `published_at <= now` 的文章。 |
+| `posts.status` | `draft`、`published` | 前台只查询 `published` 且 `published_at <= now` 的文章；新建文章默认 `published`，仍可手动改为草稿。 |
 | `comments.status` | `pending`、`approved`、`spam` | 最新留言只取 `approved` 且顶级（`parent_id IS NULL`）的评论。 |
 | `friend_links.status` | `pending`、`approved`、`rejected` | 手动添加直接 `approved`；申请可自动审核或待审。 |
 | `friend_links.check_result` | `unchecked`、`ok`、`missing`、`unreachable`、`invalid` | 由 `FriendLinkService::resultLabel()` 转中文；未填写回链页面时跳过检测并保持 `unchecked`。 |

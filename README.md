@@ -1,8 +1,8 @@
-# Banqiao 0.4.27
+# Banqiao 0.4.28
 
 Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个人写作、长期归档和低依赖部署。项目不使用运行时框架或 Composer 依赖：核心由 `system/classes` 中的 `final class` 静态服务、Repository、PDO 和原生 PHP 模板组成，前后台共用同一个入口和路由表。
 
-> 当前版本：**0.4.27**。版本号以根目录 `VERSION` 为唯一版本源。
+> 当前版本：**0.4.28**。版本号以根目录 `VERSION` 为唯一版本源。
 >
 > 本文档随**纯净安装包**分发。安装包不包含 `docs/`、`tests/`、示例截图、`system/config.php` 和安装锁；这些内容在源码仓库中的用途见“源码仓库附加文件”。
 
@@ -89,6 +89,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 - 有数据库结构变更的版本运行 `php scripts/migrate.php`。该脚本可重复执行；全新安装已包含完整结构，不需要迁移。
 - 升级后确认 `VERSION`、页面版本、登录、文章与伪静态规则正常。
 - **0.4.27 修正配置示例中的本机地址：`site.url` 留空由安装器写入实际访问地址，示例数据库端口改为通用默认 `3306`；数据库表结构未变更**。从 0.4.26 升级可备份后直接替换程序文件，继续使用原 `system/config.php` 即可，无需运行迁移脚本。
+- **0.4.28 新增 Gravatar 官方源、Cravatar 国内镜像与自定义多源头像源选项；数据库表结构未变更**。从 0.4.27 升级可备份后直接替换程序文件，无需运行迁移脚本。
 
 ## 4. 架构与请求生命周期
 
@@ -274,7 +275,7 @@ Banqiao/
 ├── CHANGELOG.md  # 版本变更记录。
 ├── LICENSE  # 项目 MIT 许可证；第三方许可证见 vendor 目录。
 ├── README.md  # 本文档：安装、文件结构、变量、路由、接口、函数、SQL、数据与网络组件参考。
-├── VERSION  # 唯一版本源；当前版本 0.4.27。
+├── VERSION  # 唯一版本源；当前版本 0.4.28。
 ├── index.php  # 唯一 HTTP 入口：引导、到期友链复查、文章 URL 解析、路由分发与异常处理。
 ├── router.php  # PHP 内置服务器开发路由：拦截私有路径、静态资源直通、转交安装器或 index.php。
 └── web.config  # IIS 的 URL Rewrite、默认文档、隐藏文件与私有目录访问保护。
@@ -353,7 +354,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 
 | 占位符 | 替换值 | 说明 |
 | --- | --- | --- |
-| `{version}` | `BANQIAO_VERSION` | 当前 Banqiao 版本，例如 `0.4.27`。 |
+| `{version}` | `BANQIAO_VERSION` | 当前 Banqiao 版本，例如 `0.4.28`。 |
 | `{year}` | `date('Y')` | 服务器当前年份（受 `app.timezone` 影响）。 |
 
 替换后文本先 `trim()`，再以 `e()` 转义并用 `nl2br()` 保留换行。三栏都为空时页脚整体隐藏。其他花括号内容不会被求值，也不会执行 PHP。默认值为 `由 Banqiao {version} 驱动`、`用心记录每一段日常`、`© {year} 保留所有权利`。
@@ -912,7 +913,7 @@ php scripts/recheck-links.php
 
 ## 15. 版本与许可
 
-- 当前版本：`0.4.27`（2026-12-21）；版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+- 当前版本：`0.4.28`（2026-12-21）；版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 - 项目代码采用 [MIT License](LICENSE)；OpenTiny Fluent Editor 和 quill-table-up 的 MIT 许可证保留在 `system/assets/vendor/fluent-editor/`。
 - `system/certs/cacert.pem` 是 Mozilla CA 证书包，按 MPL 2.0 再分发；许可声明保留在该文件头部（<https://mozilla.org/MPL/2.0/>）。
 - 版本号由 `VERSION` 文件统一提供；`system/bootstrap.php` 读取并定义 `BANQIAO_VERSION`，前台页脚、后台、安装器和配置统一使用。

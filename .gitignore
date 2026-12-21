@@ -26,3 +26,6 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Node.js 编辑器构建依赖（构建产物已提交到 users/assets/vendor/tiptap/）
+/node_modules/

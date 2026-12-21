@@ -72,22 +72,8 @@ final class HtmlSanitizer
         'line-height',
         'text-indent',
         'direction',
-    ];
-
-    /** @var list<string> */
-    private const TABLE_DATA_ATTRIBUTES = [
-        'data-table-id',
-        'data-row-id',
-        'data-col-id',
-        'data-wrap-tag',
-        'data-rowspan',
-        'data-colspan',
-        'data-tag',
-        'data-empty-row',
-        'data-full',
-        'data-align',
-        'data-freeze-row',
-        'data-freeze-col',
+        'width',
+        'min-width',
     ];
 
     /** @var list<string> */
@@ -197,8 +183,7 @@ final class HtmlSanitizer
 
         foreach ($attributes as $name) {
             $lower = strtolower($name);
-            $isTableData = self::isTableDataAttribute($tag, $lower);
-            if (!in_array($lower, $allowed, true) && !$isTableData) {
+            if (!in_array($lower, $allowed, true)) {
                 $element->removeAttribute($name);
                 continue;
             }
@@ -252,7 +237,7 @@ final class HtmlSanitizer
             } elseif ($lower === 'class') {
                 $classes = [];
                 foreach (preg_split('/\s+/', trim($value)) ?: [] as $token) {
-                    if (preg_match('/^(?:ql-[a-z0-9-]{1,60}|language-[a-z0-9+#_-]{1,30})$/i', $token) === 1) {
+                    if (preg_match('/^(?:tableWrapper|language-[a-z0-9+#_-]{1,30})$/i', $token) === 1) {
                         $classes[] = $token;
                     }
                 }
@@ -267,13 +252,6 @@ final class HtmlSanitizer
                     $element->removeAttribute($name);
                 } else {
                     $element->setAttribute('data-list', $listType);
-                }
-            } elseif ($isTableData) {
-                $safeValue = self::safeTableData($lower, $value);
-                if ($safeValue === null) {
-                    $element->removeAttribute($name);
-                } else {
-                    $element->setAttribute($lower, $safeValue);
                 }
             } elseif (in_array($lower, ['title', 'alt'], true)) {
                 $clean = trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value));
@@ -321,47 +299,6 @@ final class HtmlSanitizer
         }
         if (preg_match('~^mailto:[^\s]+@[^\s]+$~i', $value) === 1) {
             return $value;
-        }
-
-        return null;
-    }
-
-    private static function isTableDataAttribute(string $tag, string $name): bool
-    {
-        if (!in_array($tag, ['div', 'table', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th'], true)) {
-            return false;
-        }
-
-        return in_array($name, self::TABLE_DATA_ATTRIBUTES, true);
-    }
-
-    private static function safeTableData(string $attribute, string $value): ?string
-    {
-        if (strlen($value) > 1000) {
-            return null;
-        }
-        if (in_array($attribute, ['data-table-id', 'data-row-id', 'data-col-id'], true)) {
-            return preg_match('/^[A-Za-z0-9_-]{1,80}$/', $value) === 1 ? $value : null;
-        }
-        if ($attribute === 'data-wrap-tag') {
-            return in_array($value, ['tbody', 'thead', 'tfoot'], true) ? $value : null;
-        }
-        if (in_array($attribute, ['data-rowspan', 'data-colspan', 'data-freeze-row', 'data-freeze-col'], true)) {
-            return preg_match('/^[0-9]{1,3}$/', $value) === 1 ? $value : null;
-        }
-        if ($attribute === 'data-tag') {
-            return in_array($value, ['td', 'th'], true) ? $value : null;
-        }
-        if ($attribute === 'data-full') {
-            return in_array($value, ['true', 'false'], true) ? $value : null;
-        }
-        if ($attribute === 'data-align') {
-            return in_array($value, ['left', 'center', 'right'], true) ? $value : null;
-        }
-        if ($attribute === 'data-empty-row') {
-            $clean = trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value));
-
-            return mb_substr($clean, 0, 1000);
         }
 
         return null;
@@ -449,6 +386,9 @@ final class HtmlSanitizer
         }
         if ($property === 'text-indent') {
             return preg_match('/^-?(?:[0-9]{1,3}(?:\.[0-9]+)?)(?:px|em|rem|%)?$/i', $value) === 1 ? $value : null;
+        }
+        if ($property === 'width' || $property === 'min-width') {
+            return preg_match('/^(?:0|[0-9]{1,4}(?:\.[0-9]+)?)(?:px|em|rem|%)$/i', $value) === 1 ? $value : null;
         }
 
         return null;

@@ -27,7 +27,7 @@ Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个�
 ## 1. 功能概览
 
 - **文章**：草稿/发布、分类、标签、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
-- **编辑器**：离线版 OpenTiny Fluent Editor 4.1.2（`window.TinyEditor`），支持完整工具栏、表格、代码块、表情和本地图片上传；JavaScript 不可用时回退到原生 `textarea`。
+- **编辑器**：离线版 Tiptap 3.35.3（`window.BanqiaoTiptap`，基于 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table`），支持标题、字体字号、行距、颜色、对齐、列表、引用、代码、链接、上下标、表格、表情、全屏和本地图片上传；JavaScript 不可用时回退到原生 `textarea`。
 - **前台**：磨砂玻璃主题、可切换 Logo/标题、作者卡片、分类/标签/日历或年度热力图/最新留言侧栏、友情链接页、搜索、登录和错误页。
 - **评论**：访客评论、回复、待审核/通过/垃圾状态、蜜罐、频率限制、可配置的登录/评论图形验证码、绝对屏蔽词与灰度屏蔽词/正则。
 - **友情链接**：公开申请、手动添加、审核/拒绝、拖拽排序、定时复查、远程回链检测；检测时固定 DNS 结果并验证 TLS 证书。
@@ -141,7 +141,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 
 ### 5.1 纯净安装包文件树
 
-以下是纯净安装包中的全部 **110** 个文件（包括本 README 和 `CHANGELOG.md`）。每行 `#` 后是该文件的职责。
+以下是纯净安装包中的全部 **112** 个文件（包括本 README 和 `CHANGELOG.md`）。每行 `#` 后是该文件的职责。
 
 ```text
 Banqiao/
@@ -172,13 +172,6 @@ Banqiao/
 │   │   │   └── favicon.svg  # 站点 SVG 图标。
 │   │   ├── js/  # 前台脚本
 │   │   │   └── theme.js  # 前台脚本：移动导航、Gravatar 源回退、外观预览/交互等。
-│   │   ├── vendor/  # 第三方离线依赖
-│   │   │   └── fluent-editor/  # Fluent Editor 离线包
-│   │   │       ├── LICENSE  # OpenTiny Fluent Editor 上游 MIT 许可证。
-│   │   │       ├── LICENSE-quill-table-up  # quill-table-up 上游 MIT 许可证。
-│   │   │       ├── VERSION  # 离线编辑器版本号 4.1.2。
-│   │   │       ├── fluent-editor.min.js  # 离线打包的 OpenTiny Fluent Editor 4.1.2（含 quill-table-up 3.6.0），暴露 window.TinyEditor。
-│   │   │       └── style.css  # Fluent Editor 与 quill-table-up 合并后的离线样式。
 │   │   └── .htaccess  # 允许直接访问 system/assets 下的静态资源。
 │   ├── certs/  # 受信任 CA 证书
 │   │   └── cacert.pem  # Mozilla CA 根证书包；IpRegion 与 RemoteLinkChecker 的 cURL HTTPS 校验使用。
@@ -247,6 +240,15 @@ Banqiao/
 │   │   │   └── admin.css  # 后台布局、表单、导航、编辑器、外观预览和响应式样式。
 │   │   ├── js/  # 后台脚本
 │   │   │   └── admin.js  # 后台交互：导航、选项卡、编辑器初始化与上传、排序、外观预览、复制和确认。
+│   │   ├── vendor/  # 第三方离线依赖
+│   │   │   └── tiptap/  # Tiptap 编辑器离线产物
+│   │   │       ├── LICENSE-linkifyjs.txt  # linkifyjs 上游 MIT 许可证。
+│   │   │       ├── LICENSE-prosemirror.txt  # ProseMirror 上游 MIT 许可证。
+│   │   │       ├── LICENSE-tiptap.txt  # Tiptap 上游 MIT 许可证。
+│   │   │       ├── THIRD_PARTY_LICENSES.txt  # ProseMirror 及其子包许可说明。
+│   │   │       ├── VERSION  # Tiptap 版本号 3.35.3。
+│   │   │       ├── tiptap-editor.min.css  # 离线编辑器、表格与弹层样式。
+│   │   │       └── tiptap-editor.min.js  # esbuild 离线包，暴露 window.BanqiaoTiptap。
 │   │   └── .htaccess  # 允许直接访问后台样式和脚本。
 │   ├── controllers/  # 后台控制器
 │   │   ├── AdminController.php  # 后台概览：统计、最新文章与运行环境。
@@ -287,7 +289,15 @@ Banqiao/
 | 路径 | 作用 |
 | --- | --- |
 | `.editorconfig` | 编辑器缩进、换行和字符集约定。 |
-| `.gitignore` | 忽略真实配置、安装锁、运行日志、缓存、会话、锁文件、本地图片、测试缓存、IDE 文件和临时管理员重置工具。 |
+| `.gitattributes` | 将生成的 Tiptap 压缩资源标记为 generated，并关闭其空白检查。 |
+| `.gitignore` | 忽略真实配置、安装锁、运行日志、缓存、会话、锁文件、本地图片、Node 构建依赖、测试缓存、IDE 文件和临时管理员重置工具。 |
+| `package.json` | Tiptap、StarterKit、`@tiptap/extension-table` 等依赖与 `build:editor` 构建脚本。 |
+| `pnpm-lock.yaml` | pnpm 11 依赖锁定文件，固定 Tiptap 3.35.3 等构建依赖。 |
+| `pnpm-workspace.yaml` | pnpm 11 允许 esbuild 安装脚本的配置。 |
+| `scripts/build-editor.mjs` | 使用 esbuild 将 `scripts/editor/` 源码打包到 `users/assets/vendor/tiptap/`，并写出 VERSION 与许可证。 |
+| `scripts/editor/emoji-data.js` | 本地表情数据（9 个分类、搜索关键词）。 |
+| `scripts/editor/tiptap-editor.css` | Tiptap 编辑器、表格工具条与弹层的样式源文件。 |
+| `scripts/editor/tiptap-editor.js` | Tiptap 编辑器入口：扩展配置、工具栏、链接/表情/表格弹层、图片上传、全屏和表单同步。 |
 | `phpcs.xml` | PHPCS 规则集：PSR-12、模板长行豁免、入口脚本 SideEffects 豁免。 |
 | `SECURITY.md` | 安全策略与漏洞报告说明。 |
 | `CONTRIBUTING.md` | 开发环境、测试、代码约定和 Pull Request 指南。 |
@@ -415,7 +425,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | --- | --- | --- |
 | `BANQIAO_ROOT` | `dirname(__DIR__)` | 项目根目录绝对路径。 |
 | `BANQIAO_VERSION` | `VERSION` 文件内容 | 当前版本；若文件缺失或格式无效，bootstrap 回退为 `0.4.5`。 |
-| `BANQIAO_TINYEDITOR_VERSION` | `4.1.2` | 离线编辑器版本徽章。 |
+| `BANQIAO_TIPTAP_VERSION` | `3.35.3`（读取 `users/assets/vendor/tiptap/VERSION`） | 离线 Tiptap 编辑器版本徽章。 |
 | `BANQIAO_SYSTEM` | `BANQIAO_ROOT . '/system'` | 系统目录。 |
 | `BANQIAO_STORAGE` | `BANQIAO_ROOT . '/storage'` | 运行时目录。 |
 | `BANQIAO_CONFIG` | `BANQIAO_SYSTEM . '/config.php'` | 配置文件路径。 |
@@ -911,12 +921,13 @@ php scripts/recheck-links.php
 - 浏览器 E2E：`node tests/e2e/smoke.mjs`（需 Node.js 20+、playwright-core 和 Chromium/Edge）。
 - 安全测试：`python tests/security/pentest.py`（需 Python 3.10+、Pillow、lxml）。
 - 发布构建：`python scripts/build-release.py`。
+- 编辑器资源：在仓库根目录执行 `pnpm install`（或 `npm install`）后运行 `pnpm run build:editor`（或 `npm run build:editor`），重新生成 `users/assets/vendor/tiptap/` 下的离线 JS/CSS 与版本、许可证文件。
 - 源码仓库不再附带带固定凭据的管理员密码重置文件；需要应急重置时，请使用仓库之外的私有运维脚本或数据库管理工具，并立即更换临时密码。
 
 ## 15. 版本与许可
 
 - 当前版本：`0.4.29`（2026-12-21）；版本记录见 [CHANGELOG.md](CHANGELOG.md)。
-- 项目代码采用 [MIT License](LICENSE)；OpenTiny Fluent Editor 和 quill-table-up 的 MIT 许可证保留在 `system/assets/vendor/fluent-editor/`。
+- 项目代码采用 [MIT License](LICENSE)；Tiptap、ProseMirror 与 linkifyjs 的 MIT 许可证保留在 `users/assets/vendor/tiptap/`。
 - `system/certs/cacert.pem` 是 Mozilla CA 证书包，按 MPL 2.0 再分发；许可声明保留在该文件头部（<https://mozilla.org/MPL/2.0/>）。
 - 版本号由 `VERSION` 文件统一提供；`system/bootstrap.php` 读取并定义 `BANQIAO_VERSION`，前台页脚、后台、安装器和配置统一使用。
 - 纯净安装包由运行时文件、`README.md`、`CHANGELOG.md`、`LICENSE` 与 `VERSION` 组成；源码仓库还包含 `docs/`、`tests/`、`phpcs.xml`、`SECURITY.md`、`CONTRIBUTING.md`、`CODE_OF_CONDUCT.md`、`.github/`、开发脚本与发布构建脚本。

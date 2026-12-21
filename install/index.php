@@ -107,7 +107,7 @@ function banqiao_install_head(string $title): void
         <p class="lead">Banqiao 是一个简洁、克制的 PHP + MySQL 博客程序。安装完成后即可开始写作、管理分类与标签，并与读者在评论里相遇。</p>
         <ul class="install-points">
             <li><span>01</span>原创磨砂玻璃主题与响应式宽屏布局</li>
-            <li><span>02</span>TinyEditor 富文本编辑器与本地图片上传</li>
+            <li><span>02</span>Tiptap 富文本编辑器与本地图片上传</li>
             <li><span>03</span>文章、分类、标签、评论审核、RSS 与日历</li>
             <li><span>04</span>CSRF、预处理语句、会话保护与输出清洗</li>
         </ul>

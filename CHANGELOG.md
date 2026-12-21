@@ -4,12 +4,11 @@
 
 ## [Unreleased]
 
-### 修复
+### 变更
 
-- 修复 TinyEditor 工具栏中行内代码、代码块和全屏按钮显示为空白的问题：为工具栏 SVG 显式设置 18×18 尺寸，避免后台通用 `.icon` 样式覆盖导致图标宽度为 0。
-- 修复 TinyEditor 全屏编辑时工具栏与编辑区被后台卡片尺寸限制的问题：全屏期间移除卡片的 `backdrop-filter` 包含块并在退出后还原，同时让编辑区填满剩余视口高度，支持再次点击和按 Esc 正常退出。
-- 修复 TinyEditor 表格按钮无可用行列选择的问题：为 `table-up` 提供 8×8 行列选择器与“表格占满整行”选项，可选择 1–8 行/列插入表格，并在单元格内继续编辑。
-- 修复 TinyEditor 表情按钮点击无反应的问题：启用本地表情选择面板，内置 9 个分类与搜索，可将所选表情插入当前光标位置；无需外部 CDN 或额外依赖。
+- 后台富文本编辑器由 TinyEditor（OpenTiny Fluent Editor 4.1.2）整体替换为 Tiptap 3.35.3：使用 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table` 等官方扩展重新实现标题、字体字号、行距、颜色、对齐、列表、引用、代码、上下标、链接、表情、全屏、本地图片上传和表格编辑。
+- 删除 OpenTiny Fluent Editor 与 quill-table-up 的离线包、`window.TinyEditor` 初始化、相关样式与版本常量；新增 `package.json` / `pnpm-lock.yaml` 构建链及 `users/assets/vendor/tiptap/` 离线产物。
+- Tiptap 表格支持 8×8 行列选择、首行表头、增删行列、合并拆分单元格、表头行切换、全屏和列宽持久化；服务端 HTML 白名单同步适配 `tableWrapper` 类与安全的 `width` / `min-width` 样式，旧 TinyEditor 表格正文仍可读取。
 
 ## [0.4.29] - 2026-12-21
 

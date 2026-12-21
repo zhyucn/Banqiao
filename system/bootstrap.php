@@ -24,8 +24,13 @@ if (!defined('BANQIAO_VERSION')) {
     define('BANQIAO_VERSION', $version);
 }
 
-if (!defined('BANQIAO_TINYEDITOR_VERSION')) {
-    define('BANQIAO_TINYEDITOR_VERSION', '4.1.2');
+if (!defined('BANQIAO_TIPTAP_VERSION')) {
+    $editorVersionFile = BANQIAO_ROOT . '/users/assets/vendor/tiptap/VERSION';
+    $editorVersion = is_file($editorVersionFile) ? trim((string) file_get_contents($editorVersionFile)) : '';
+    if (preg_match('/^[0-9]+\.[0-9]+\.[0-9]+$/', $editorVersion) !== 1) {
+        $editorVersion = '3.35.3';
+    }
+    define('BANQIAO_TIPTAP_VERSION', $editorVersion);
 }
 
 if (!defined('BANQIAO_SYSTEM')) {

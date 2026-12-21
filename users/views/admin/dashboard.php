@@ -117,7 +117,7 @@ declare(strict_types=1);
             <div class="quick-actions">
                 <a class="quick-action quick-action-primary" href="<?= e(url('/admin/posts/new')) ?>">
                     <span><?= icon('plus') ?></span>
-                    <span><strong>写新文章</strong><small>打开 TinyEditor 开始创作</small></span>
+                    <span><strong>写新文章</strong><small>打开 Tiptap 开始创作</small></span>
                     <?= icon('arrow-right') ?>
                 </a>
                 <a class="quick-action" href="<?= e(url('/admin/comments')) ?>">

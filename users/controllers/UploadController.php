@@ -12,7 +12,7 @@ use Banqiao\System\RateLimiter;
 use Banqiao\System\Uploader;
 
 /**
- * TinyEditor 图片上传接口（仅登录管理员可用）。
+ * 后台富文本编辑器图片上传接口（仅登录管理员可用）。
  */
 final class UploadController
 {

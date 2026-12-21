@@ -1,0 +1,24 @@
+{
+  "name": "banqiao-editor-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build toolchain for the Banqiao Tiptap admin editor bundle",
+  "scripts": {
+    "build:editor": "node scripts/build-editor.mjs"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-placeholder": "3.35.3",
+    "@tiptap/extension-subscript": "3.35.3",
+    "@tiptap/extension-superscript": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
+    "@tiptap/extension-text-align": "3.35.3",
+    "@tiptap/extension-text-style": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

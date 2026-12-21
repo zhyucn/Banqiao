@@ -41,7 +41,7 @@ $adminFlashes = take_flashes();
     <link rel="icon" type="image/svg+xml" href="<?= e(asset('system/assets/images/favicon.svg')) ?>">
     <link rel="stylesheet" href="<?= e(asset('users/assets/css/admin.css')) ?>">
     <?php if (preg_match('~^/admin/posts/(?:new|[0-9]+/edit)$~', $adminCurrentPath) === 1) : ?>
-        <link rel="stylesheet" href="<?= e(asset('system/assets/vendor/fluent-editor/style.css')) ?>">
+        <link rel="stylesheet" href="<?= e(asset('users/assets/vendor/tiptap/tiptap-editor.min.css')) ?>">
     <?php endif; ?>
 </head>
 <body class="admin-body">

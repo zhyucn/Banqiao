@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 文章编辑表单（TinyEditor + 无 JS 回退）。
+ * 文章编辑表单（Tiptap + 无 JS 回退）。
  *
  * @var array<string, mixed>|null $post
  * @var array<string, mixed> $form
@@ -55,23 +55,21 @@ $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
                 <div class="editor-card-head">
                     <div>
                         <h2>正文内容 <span class="required-mark" aria-hidden="true">*</span></h2>
-                        <p>使用 OpenTiny Fluent Editor 编写。支持标题、字体字号、行距、颜色、对齐、列表、引用、代码块、表格、链接、格式刷、撤销重做、全屏与本地图片上传。</p>
+                        <p>使用 Tiptap 编写。支持标题、字体字号、行距、颜色、对齐、列表、引用、代码块、表格、链接、上下标、撤销重做、全屏与本地图片上传。</p>
                     </div>
-                    <span class="editor-tech-badge" title="TinyEditor 版本">TinyEditor <span class="editor-tech-version"><?= e(BANQIAO_TINYEDITOR_VERSION) ?></span></span>
+                    <span class="editor-tech-badge" title="Tiptap 版本">Tiptap <span class="editor-tech-version"><?= e(BANQIAO_TIPTAP_VERSION) ?></span></span>
                 </div>
                 <noscript>
                     <div class="admin-alert admin-alert-info">JavaScript 未启用，你可以直接在下方文本框中编写 HTML 正文（仅允许安全的基础标签）。</div>
                 </noscript>
                 <div class="form-field">
                     <label class="sr-only" for="post-content">文章正文</label>
-                    <div class="tiny-editor-shell">
-                        <div
-                            id="post-editor"
-                            class="tiny-editor-host"
-                            data-upload-url="<?= e($uploadUrl) ?>"
-                            data-editor-placeholder="从这里开始写下你的想法…"
-                        ></div>
-                    </div>
+                    <div
+                        id="post-editor"
+                        class="tiptap-editor-host"
+                        data-upload-url="<?= e($uploadUrl) ?>"
+                        data-editor-placeholder="从这里开始写下你的想法…"
+                    ></div>
                     <textarea id="post-content" class="editor-fallback" name="content" rows="20" maxlength="300000" required placeholder="在这里编写正文，支持基础 HTML 标签…"><?= e((string) $form['content']) ?></textarea>
                     <small class="form-help">图片会保存到本站 <code>content/uploads/</code>，单张不超过 2 MB。所有富文本在保存时都会经过服务端白名单清洗。</small>
                 </div>
@@ -128,4 +126,4 @@ $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
         </aside>
     </div>
 </form>
-<script src="<?= e(asset('system/assets/vendor/fluent-editor/fluent-editor.min.js')) ?>" defer></script>
+<script src="<?= e(asset('users/assets/vendor/tiptap/tiptap-editor.min.js')) ?>" defer></script>

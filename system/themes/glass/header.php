@@ -88,7 +88,7 @@ if ($calendarYear < 1970 || $calendarYear > 2100) {
     $calendarMonth = (int) date('n');
 }
 $calendarStyle = setting('calendar_style', 'month') === 'heatmap' ? 'heatmap' : 'month';
-$colorfulTags = setting('tag_style', 'colorful') !== 'default';
+$colorfulTags = setting('tag_style', 'default') === 'colorful';
 if ($calendarStyle === 'heatmap') {
     $calendarHeatmapCounts = PostRepository::dailyCountsForYear($calendarYear);
 } else {
@@ -140,7 +140,7 @@ $flashes = take_flashes();
             <?php elseif ($logoUrl === '' && $logoMode !== 'title') : ?>
                 <span class="brand-mark" aria-hidden="true">B</span>
             <?php endif; ?>
-            <?php if ($logoMode !== 'logo' || $logoUrl === '') : ?>
+            <?php if ($logoMode !== 'logo') : ?>
                 <span class="header-brand-text">
                     <strong><?= e($siteTitle) ?></strong>
                 </span>

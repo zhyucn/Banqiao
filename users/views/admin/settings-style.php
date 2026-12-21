@@ -25,7 +25,7 @@ if (!isset($logoModeOrder[$logoMode])) {
     $logoMode = 'both';
 }
 $logoModeIndex = $logoModeOrder[$logoMode];
-$tagStyle = ($settings['tag_style'] ?? 'colorful') === 'default' ? 'default' : 'colorful';
+$tagStyle = ($settings['tag_style'] ?? 'default') === 'colorful' ? 'colorful' : 'default';
 $styleTabs = [
     'calendar' => ['label' => '日历与标签样式', 'panel' => 'settings-style'],
     'brand' => ['label' => 'Logo 与背景', 'panel' => 'settings-brand-layout'],
@@ -79,7 +79,7 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
                         <label class="calendar-style-option">
                             <input id="setting-tag-default" name="tag_style" type="radio" value="default"<?= $tagStyle !== 'colorful' ? ' checked' : '' ?>>
                             <span class="calendar-style-option-body">
-                                <strong>默认标签</strong>
+                                <strong>传统标签</strong>
                                 <small>沿用站点主色，保持简洁统一。</small>
                             </span>
                         </label>
@@ -141,7 +141,7 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
                                     <span>两者都展示</span>
                                 </label>
                             </div>
-                            <small class="form-help">仅展示标题时不会显示 Logo 或默认字母标记；仅展示 Logo 但尚未上传时会回退显示标题。</small>
+                            <small class="form-help">仅展示标题时不会显示 Logo 或默认字母标记；仅展示 Logo 但尚未上传图片时，会显示默认的 Banqiao 字母标记。</small>
                         </div>
                     </div>
                 </div>

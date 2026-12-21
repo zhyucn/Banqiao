@@ -13,7 +13,7 @@ declare(strict_types=1);
 use Banqiao\System\TermRepository;
 
 $detail = $detail ?? false;
-$colorfulTags = $colorfulTags ?? (setting('tag_style', 'colorful') !== 'default');
+$colorfulTags = $colorfulTags ?? (setting('tag_style', 'default') === 'colorful');
 $cardTags = $tags ?? ($detail ? [] : TermRepository::tagsForPost((int) $post['id']));
 $postUrl = post_url($post);
 $postTimestamp = strtotime((string) $post['published_at']);

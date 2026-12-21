@@ -11,7 +11,7 @@ $visibleTags = array_values(array_filter(
     static fn (array $tag): bool => (int) $tag['post_count'] > 0
 ));
 $visibleTags = array_slice($visibleTags, 0, 18);
-$colorfulTags = $colorfulTags ?? (setting('tag_style', 'colorful') !== 'default');
+$colorfulTags = $colorfulTags ?? (setting('tag_style', 'default') === 'colorful');
 $activeTagSlug = '';
 if (preg_match('~^/tag/([a-z0-9-]+)~', banqiao_request_path(), $tagPathMatch) === 1) {
     $activeTagSlug = $tagPathMatch[1];

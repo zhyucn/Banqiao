@@ -16,7 +16,7 @@ declare(strict_types=1);
             <h2 id="settings-mail-reply-title">邮件自动回复</h2>
         </div>
     </header>
-    <p class="settings-card-desc">评论成功提交后，若访客填写邮箱并选择接收邮件回复，将通过 SMTP 自动发送回复邮件。回复内容支持 HTML 模板与变量占位符。</p>
+    <p class="settings-card-desc">评论成功提交后，只有访客填写邮箱并主动勾选“接收回复邮件通知”，才会通过 SMTP 自动发送回复邮件。回复内容支持 HTML 模板与变量占位符。</p>
 
     <div class="feature-options">
         <div class="form-field form-field-wide">

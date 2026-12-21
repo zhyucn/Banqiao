@@ -29,7 +29,7 @@ $commentWebsite = (string) ($oldComment['author_url'] ?? '');
 $commentContent = (string) ($oldComment['content'] ?? '');
 $commentCount = count($comments);
 $commentMailReplyEnabled = CommentMailer::isEnabled();
-$commentNotifyReply = $commentMailReplyEnabled && (string) ($oldComment['notify_reply'] ?? '1') === '1';
+$commentNotifyReply = $commentMailReplyEnabled && (string) ($oldComment['notify_reply'] ?? '0') === '1';
 $commentMailOptionVisible = $commentMailReplyEnabled && ($commentUser !== null || trim((string) $commentEmail) !== '');
 
 $commentAuthors = [];
@@ -131,7 +131,7 @@ $replyTargetName = $replyTarget !== null ? (string) $replyTarget['author_name'] 
         <div class="comment-form-wrap" id="comment-form-wrap">
             <div class="comment-form-head">
                 <h3>留下你的想法</h3>
-                <p>邮箱选填且不会公开，仅用于显示 Gravatar 头像。<?= $commentMailReplyEnabled ? '填写邮箱后可在提交按钮旁选择是否接收邮件回复。' : '' ?></p>
+                <p>邮箱选填且不会公开，仅用于显示 Gravatar 头像。<?= $commentMailReplyEnabled ? '填写邮箱后可在提交按钮旁选择是否接收回复邮件通知。' : '' ?></p>
             </div>
             <?php if ($commentUser !== null) : ?>
                 <p class="comment-as">
@@ -166,7 +166,7 @@ $replyTargetName = $replyTarget !== null ? (string) $replyTarget['author_name'] 
                         <div class="field">
                             <label for="comment-email">邮箱（选填）</label>
                             <input id="comment-email" name="author_email" type="email" value="<?= e($commentEmail) ?>" maxlength="190" autocomplete="email" placeholder="name@example.com">
-                            <small class="field-hint">用于显示 Gravatar 头像，不会公开。<?= $commentMailReplyEnabled ? '填写后可在提交按钮旁选择是否接收邮件回复。' : '' ?></small>
+                            <small class="field-hint">用于显示 Gravatar 头像，不会公开。<?= $commentMailReplyEnabled ? '填写后可在提交按钮旁选择是否接收回复邮件通知。' : '' ?></small>
                         </div>
                         <div class="field">
                             <label for="comment-url">个人网站</label>
@@ -200,10 +200,10 @@ $replyTargetName = $replyTarget !== null ? (string) $replyTarget['author_name'] 
                     <span><?= icon('spark') ?>认真表达，也温柔交流</span>
                     <div class="comment-form-actions">
                         <?php if ($commentMailReplyEnabled) : ?>
-                            <label class="comment-mail-opt comment-mail-opt-submit" for="comment-mail-reply" title="勾选后接收评论邮件回复" data-comment-mail-option<?= $commentMailOptionVisible ? '' : ' hidden' ?>>
+                            <label class="comment-mail-opt comment-mail-opt-submit" for="comment-mail-reply" title="是否接收回复邮件通知" data-comment-mail-option<?= $commentMailOptionVisible ? '' : ' hidden' ?>>
                                 <input id="comment-mail-reply" name="notify_reply" type="checkbox" value="1"<?= $commentNotifyReply ? ' checked' : '' ?>>
                                 <span class="comment-mail-opt-ui" aria-hidden="true"></span>
-                                <span>接收邮件回复</span>
+                                <span>接收回复邮件通知</span>
                             </label>
                         <?php endif; ?>
                         <button class="button button-primary" type="submit">提交评论 <?= icon('send') ?></button>

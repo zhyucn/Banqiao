@@ -1,0 +1,28 @@
+# 真实配置与安装锁（切勿提交）
+/system/config.php
+/install/.installed
+
+# 运行时日志、会话、缓存与锁
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/sessions/
+/storage/cache/
+/storage/locks/
+
+# 用户上传内容（保留目录占位与访问防护规则）
+/content/uploads/*
+!/content/uploads/.gitkeep
+!/content/uploads/.htaccess
+
+# 本地环境与编辑器临时文件
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

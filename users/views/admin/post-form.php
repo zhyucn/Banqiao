@@ -1,0 +1,131 @@
+<?php
+
+/**
+ * 文章编辑表单（TinyEditor + 无 JS 回退）。
+ *
+ * @var array<string, mixed>|null $post
+ * @var array<string, mixed> $form
+ * @var list<string> $errors
+ * @var list<array<string, mixed>> $categories
+ * @var list<array<string, mixed>> $allTags
+ * @var string $uploadUrl
+ */
+
+declare(strict_types=1);
+
+$isEdit = $post !== null;
+$formAction = $isEdit ? url('/admin/posts/' . (int) $post['id']) : url('/admin/posts');
+$selectedCategory = (int) ($form['category_id'] ?? 0);
+$selectedStatus = (string) ($form['status'] ?? 'draft');
+$allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
+?>
+<?php if ($errors !== []) : ?>
+    <div class="admin-alert admin-alert-error" role="alert">
+        <span class="admin-alert-icon">!</span>
+        <div>
+            <strong>保存前请修正以下问题</strong>
+            <ul>
+                <?php foreach ($errors as $error) : ?>
+                    <li><?= e($error) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
+<?php endif; ?>
+
+<form id="post-form" class="admin-form editor-form" method="post" action="<?= e($formAction) ?>" data-editor-form>
+    <?= csrf_field() ?>
+    <div class="editor-layout">
+        <div class="editor-main">
+            <section class="admin-card">
+                <div class="form-field">
+                    <label for="post-title">文章标题 <span class="required-mark" aria-hidden="true">*</span></label>
+                    <input id="post-title" name="title" type="text" value="<?= e((string) $form['title']) ?>" maxlength="160" required placeholder="给这篇文章起一个清晰、有温度的名字">
+                    <small class="form-help">文章地址由系统生成（例如 /post/post-1）；可在“功能 → SEO 与伪静态设置”中自定义文章页 URL 模板。</small>
+                </div>
+
+                <div class="form-field">
+                    <label for="post-excerpt">文章摘要</label>
+                    <textarea id="post-excerpt" name="excerpt" rows="3" maxlength="500" placeholder="用一两句话介绍这篇文章，留空会自动截取正文开头"><?= e((string) $form['excerpt']) ?></textarea>
+                    <small class="form-help">显示在列表卡片、搜索结果与 RSS 中，建议 60–160 个字符。</small>
+                </div>
+            </section>
+
+            <section class="admin-card editor-card">
+                <div class="editor-card-head">
+                    <div>
+                        <h2>正文内容 <span class="required-mark" aria-hidden="true">*</span></h2>
+                        <p>使用 OpenTiny Fluent Editor 编写。支持标题、字体字号、行距、颜色、对齐、列表、引用、代码块、表格、链接、格式刷、撤销重做、全屏与本地图片上传。</p>
+                    </div>
+                    <span class="editor-tech-badge" title="TinyEditor 版本">TinyEditor <span class="editor-tech-version"><?= e(BANQIAO_TINYEDITOR_VERSION) ?></span></span>
+                </div>
+                <noscript>
+                    <div class="admin-alert admin-alert-info">JavaScript 未启用，你可以直接在下方文本框中编写 HTML 正文（仅允许安全的基础标签）。</div>
+                </noscript>
+                <div class="form-field">
+                    <label class="sr-only" for="post-content">文章正文</label>
+                    <div class="tiny-editor-shell">
+                        <div
+                            id="post-editor"
+                            class="tiny-editor-host"
+                            data-upload-url="<?= e($uploadUrl) ?>"
+                            data-editor-placeholder="从这里开始写下你的想法…"
+                        ></div>
+                    </div>
+                    <textarea id="post-content" class="editor-fallback" name="content" rows="20" maxlength="300000" required placeholder="在这里编写正文，支持基础 HTML 标签…"><?= e((string) $form['content']) ?></textarea>
+                    <small class="form-help">图片会保存到本站 <code>content/uploads/</code>，单张不超过 2 MB。所有富文本在保存时都会经过服务端白名单清洗。</small>
+                </div>
+            </section>
+        </div>
+
+        <aside class="editor-side" aria-label="文章发布设置">
+            <section class="admin-card">
+                <header class="admin-card-head admin-card-head-compact">
+                    <h2>发布设置</h2>
+                </header>
+                <div class="form-field">
+                    <label for="post-status">文章状态</label>
+                    <select id="post-status" name="status">
+                        <option value="draft"<?= $selectedStatus === 'draft' ? ' selected' : '' ?>>草稿 · 仅自己可见</option>
+                        <option value="published"<?= $selectedStatus === 'published' ? ' selected' : '' ?>>发布 · 公开展示</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="post-category">所属分类</label>
+                    <select id="post-category" name="category_id">
+                        <option value="0">未分类</option>
+                        <?php foreach ($categories as $category) : ?>
+                            <option value="<?= (int) $category['id'] ?>"<?= $selectedCategory === (int) $category['id'] ? ' selected' : '' ?>><?= e((string) $category['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="post-tags">标签</label>
+                    <input id="post-tags" name="tags" type="text" value="<?= e((string) $form['tags']) ?>" maxlength="260" list="tag-suggestions" placeholder="PHP, 安全, 随笔" autocomplete="off">
+                    <datalist id="tag-suggestions">
+                        <?php foreach ($allTags as $tag) : ?>
+                            <option value="<?= e((string) $tag['name']) ?>"></option>
+                        <?php endforeach; ?>
+                    </datalist>
+                    <small class="form-help">用逗号分隔，最多 8 个；不存在的标签会自动创建。</small>
+                </div>
+                <div class="form-check">
+                    <input type="hidden" name="allow_comments" value="0">
+                    <input id="allow-comments" name="allow_comments" type="checkbox" value="1"<?= $allowComments ? ' checked' : '' ?>>
+                    <label for="allow-comments"><span><strong>允许评论</strong><small>关闭后读者将无法在文章下提交新评论。</small></span></label>
+                </div>
+            </section>
+
+            <section class="admin-card editor-actions-card">
+                <button class="admin-button admin-button-primary admin-button-block" type="submit"><?= icon('check') ?><?= $isEdit ? '保存修改' : '保存文章' ?></button>
+                <a class="admin-button admin-button-ghost admin-button-block" href="<?= e(url('/admin/posts')) ?>">取消并返回</a>
+                <?php if ($isEdit && (string) $post['status'] === 'published') : ?>
+                    <a class="admin-text-link" href="<?= e(post_url($post)) ?>" target="_blank" rel="noopener"><?= icon('eye') ?>查看已发布文章</a>
+                <?php endif; ?>
+            </section>
+
+            <p class="editor-tip"><?= icon('spark') ?><span>按 <kbd>Ctrl</kbd> + <kbd>S</kbd> 保存。正文会在服务端过滤脚本、事件属性、危险链接与外链图片。</span></p>
+        </aside>
+    </div>
+</form>
+<script src="<?= e(asset('system/assets/vendor/fluent-editor/fluent-editor.min.js')) ?>" defer></script>

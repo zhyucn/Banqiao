@@ -1,0 +1,10 @@
+Options -Indexes
+
+<FilesMatch "\.(sql|md|lock|log|bak|ini)$">
+    Require all denied
+</FilesMatch>
+
+# 安装目录仅允许入口 index.php；示例数据、模板片段等一律不可直接访问。
+<FilesMatch "^(?!index\.php$).+\.php$">
+    Require all denied
+</FilesMatch>

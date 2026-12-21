@@ -1,0 +1,7 @@
+# 用户侧只允许加载样式与脚本；控制器、视图不可直接访问。
+Require all denied
+
+<FilesMatch "\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?)$">
+    Require all granted
+</FilesMatch>
+

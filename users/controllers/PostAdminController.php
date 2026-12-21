@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Banqiao\Users\Controllers;
+
+use Throwable;
+use Banqiao\System\Controllers\AdminBaseController;
+use Banqiao\System\Csrf;
+use Banqiao\System\Database;
+use Banqiao\System\HtmlSanitizer;
+use Banqiao\System\PostRepository;
+use Banqiao\System\TermRepository;
+
+/**
+ * 后台文章管理。
+ */
+final class PostAdminController extends AdminBaseController
+{
+    public function index(): string
+    {
+        $status = query_str('status');
+        if (!in_array($status, ['draft', 'published'], true)) {
+            $status = '';
+        }
+        $search = mb_substr(query_str('search'), 0, 80);
+        $page = query_int('page', 1);
+        $total = PostRepository::adminCount($status, $search);
+        $pagination = pagination($total, 12, $page);
+        $posts = PostRepository::adminPaginate($status, $search, $pagination['perPage'], $pagination['offset']);
+
+        return $this->render('posts', [
+            'posts' => $posts,
+            'pagination' => $pagination,
+            'status' => $status,
+            'search' => $search,
+            'counts' => [
+                'all' => PostRepository::adminCount('', ''),
+                'published' => PostRepository::adminCount('published', ''),
+                'draft' => PostRepository::adminCount('draft', ''),
+            ],
+        ], '文章管理');
+    }
+
+    public function create(): string
+    {
+        return $this->renderForm(null, $this->emptyForm(), [], 200);
+    }
+
+    public function store(): string
+    {
+        return $this->persist(null);
+    }
+
+    public function edit(int $id): string
+    {
+        $post = PostRepository::findById($id);
+        if ($post === null) {
+            abort(404);
+        }
+        $tags = TermRepository::tagsForPost($id);
+
+        return $this->renderForm($post, [
+            'title' => (string) $post['title'],
+            'slug' => (string) $post['slug'],
+            'excerpt' => (string) $post['excerpt'],
+            'content' => (string) $post['content'],
+            'status' => (string) $post['status'],
+            'category_id' => (int) ($post['category_id'] ?? 0),
+            'allow_comments' => (int) $post['allow_comments'],
+            'tags' => implode(', ', array_column($tags, 'name')),
+        ], [], 200);
+    }
+
+    public function update(int $id): string
+    {
+        $post = PostRepository::findById($id);
+        if ($post === null) {
+            abort(404);
+        }
+
+        return $this->persist($post);
+    }
+
+    public function destroy(int $id): never
+    {
+        Csrf::requireValid();
+        $post = PostRepository::findById($id);
+        if ($post === null) {
+            abort(404);
+        }
+        PostRepository::delete($id);
+        flash('success', '文章《' . (string) $post['title'] . '》已删除。');
+        redirect('/admin/posts');
+    }
+
+    /**
+     * 新建或更新文章（含标签事务）。
+     *
+     * @param array<string, mixed>|null $existing
+     */
+    private function persist(?array $existing): string
+    {
+        Csrf::requireValid();
+
+        $title = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', post_str('title')));
+        $excerpt = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', post_str('excerpt')));
+        $contentInput = post_raw('content');
+        $statusInput = post_str('status', 'draft');
+        $status = in_array($statusInput, ['draft', 'published'], true) ? $statusInput : 'draft';
+        $categoryId = post_int('category_id');
+        $categoryId = $categoryId !== null && $categoryId > 0 ? $categoryId : null;
+        $allowComments = post_str('allow_comments') === '1' ? 1 : 0;
+        $tagsInput = post_str('tags');
+
+        $form = [
+            'title' => $title,
+            'excerpt' => $excerpt,
+            'content' => $contentInput,
+            'status' => $status,
+            'category_id' => $categoryId ?? 0,
+            'allow_comments' => $allowComments,
+            'tags' => $tagsInput,
+        ];
+        $errors = [];
+
+        if (mb_strlen($title) < 2 || mb_strlen($title) > 160) {
+            $errors[] = '标题长度需为 2–160 个字符。';
+        }
+
+        $slug = $existing !== null ? (string) $existing['slug'] : PostRepository::nextSlug();
+        $form['slug'] = $slug;
+
+        if ($categoryId !== null && TermRepository::categoryById($categoryId) === null) {
+            $errors[] = '所选分类不存在，请重新选择。';
+            $categoryId = null;
+            $form['category_id'] = 0;
+        }
+
+        $cleanContent = '';
+        if (strlen($contentInput) > 900000) {
+            $errors[] = '正文过长，最多约 300000 个字符。';
+        } else {
+            $cleanContent = HtmlSanitizer::clean($contentInput);
+            $hasImage = str_contains($cleanContent, '<img ');
+            if ($cleanContent === '' || (HtmlSanitizer::plainText($cleanContent) === '' && !$hasImage)) {
+                $errors[] = '正文不能为空。';
+            }
+        }
+
+        if (mb_strlen($excerpt) > 500) {
+            $errors[] = '摘要不能超过 500 个字符。';
+        }
+        if ($excerpt === '' && $cleanContent !== '') {
+            $excerpt = make_excerpt($cleanContent, 160);
+            $form['excerpt'] = $excerpt;
+        }
+
+        $tagNames = [];
+        $parts = preg_split('/[,，]+/u', $tagsInput) ?: [];
+        if (count($parts) > 40) {
+            $errors[] = '标签数量过多，最多 8 个。';
+            $parts = array_slice($parts, 0, 40);
+        }
+        foreach ($parts as $part) {
+            $tagName = trim((string) preg_replace('/\s+/u', ' ', $part));
+            if ($tagName === '') {
+                continue;
+            }
+            if (mb_strlen($tagName) > 30) {
+                $errors[] = '单个标签名称不能超过 30 个字符。';
+                continue;
+            }
+            $tagKey = mb_strtolower($tagName);
+            if (!array_key_exists($tagKey, $tagNames)) {
+                $tagNames[$tagKey] = $tagName;
+            }
+        }
+        if (count($tagNames) > 8) {
+            $errors[] = '标签最多填写 8 个。';
+        }
+
+        if ($errors !== []) {
+            http_response_code(422);
+
+            return $this->renderForm($existing, $form, $errors, 422);
+        }
+
+        $now = now();
+        $publishedAt = $existing !== null && $existing['published_at'] !== null
+            ? (string) $existing['published_at']
+            : null;
+        if ($status === 'published' && $publishedAt === null) {
+            $publishedAt = $now;
+        }
+        $data = [
+            'category_id' => $categoryId,
+            'title' => $title,
+            'slug' => $slug,
+            'excerpt' => $excerpt,
+            'content' => $cleanContent,
+            'status' => $status,
+            'allow_comments' => $allowComments,
+            'published_at' => $publishedAt,
+            'updated_at' => $now,
+        ];
+
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+        try {
+            if ($existing === null) {
+                $data['user_id'] = (int) $this->adminUser['id'];
+                $data['created_at'] = $now;
+                $savedId = PostRepository::create($data);
+            } else {
+                $savedId = (int) $existing['id'];
+                PostRepository::update($savedId, $data);
+            }
+
+            $tagIds = [];
+            foreach ($tagNames as $tagName) {
+                $tagIds[] = TermRepository::findOrCreateTag($tagName);
+            }
+            TermRepository::syncPostTags($savedId, $tagIds);
+            $pdo->commit();
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+
+        flash('success', $existing === null ? '文章已创建。' : '文章已更新。');
+        redirect('/admin/posts');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function emptyForm(): array
+    {
+        return [
+            'title' => '',
+            'slug' => '',
+            'excerpt' => '',
+            'content' => '',
+            'status' => 'draft',
+            'category_id' => 0,
+            'allow_comments' => 1,
+            'tags' => '',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $post
+     * @param array<string, mixed> $form
+     * @param list<string> $errors
+     */
+    private function renderForm(?array $post, array $form, array $errors, int $status): string
+    {
+        if ($status === 422) {
+            http_response_code(422);
+        }
+
+        return $this->render('post-form', [
+            'post' => $post,
+            'form' => $form,
+            'errors' => $errors,
+            'categories' => TermRepository::categories(),
+            'allTags' => TermRepository::tags(),
+            'uploadUrl' => url('/admin/upload?csrf=' . rawurlencode(Csrf::token())),
+        ], $post === null ? '写文章' : '编辑文章');
+    }
+}

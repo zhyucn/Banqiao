@@ -1,0 +1,542 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Banqiao\Users\Controllers;
+
+use Throwable;
+use Banqiao\System\Appearance;
+use Banqiao\System\CommentSafety;
+use Banqiao\System\Controllers\AdminBaseController;
+use Banqiao\System\Csrf;
+use Banqiao\System\FriendLinkRepository;
+use Banqiao\System\FriendLinkService;
+use Banqiao\System\HttpException;
+use Banqiao\System\PseudoStatic;
+use Banqiao\System\SettingRepository;
+use Banqiao\System\SidebarCards;
+use Banqiao\System\Uploader;
+use Banqiao\System\UserRepository;
+
+/**
+ * 站点设置：基础设置、功能（SEO）、样式（日历）。
+ */
+final class SettingAdminController extends AdminBaseController
+{
+    private const GENERAL_KEYS = [
+        'site_title',
+        'site_tagline',
+        'site_description',
+        'author_name',
+        'author_bio',
+        'show_author_bio',
+        'avatar_shape',
+        'posts_per_page',
+        'comment_moderation',
+        'footer_left',
+        'footer_middle',
+        'footer_right',
+    ];
+
+    private const FEATURE_KEYS = [
+        'seo_keywords',
+        'seo_auto_description',
+        'seo_auto_keywords',
+        'seo_canonical',
+        'seo_open_graph',
+        'seo_index',
+        'pseudo_static_style',
+        'pseudo_static_server',
+        'pseudo_static_post_pattern',
+        'gravatar_sources',
+        'links_auto_review',
+        'links_auto_recheck',
+        'links_recheck_schedule',
+        'links_page_eyebrow',
+        'links_page_title',
+        'links_page_subtitle',
+        'links_list_eyebrow',
+        'links_list_title',
+        'links_apply_eyebrow',
+        'links_apply_title',
+        'links_apply_note',
+        'links_apply_foot',
+        'links_empty_text',
+        'comment_safety_enabled',
+        'comment_blocked_keywords',
+        'comment_gray_keywords',
+        'comment_gray_threshold',
+    ];
+
+    private const STYLE_KEYS = [
+        'calendar_style',
+        'site_logo_mode',
+        'theme_bg_color',
+        'theme_color_text',
+        'theme_color_muted',
+        'theme_color_primary',
+        'theme_color_primary_dark',
+        'theme_color_accent',
+        'theme_card_opacity',
+        'theme_glass_blur',
+        'theme_card_radius',
+        'sidebar_card_order',
+    ];
+
+    private const FOOTER_DEFAULTS = [
+        'footer_left' => '由 Banqiao {version} 驱动',
+        'footer_middle' => '用心记录每一段日常',
+        'footer_right' => '© {year} 保留所有权利',
+    ];
+
+    public function edit(): string
+    {
+        $settings = $this->currentSettings(self::GENERAL_KEYS);
+        $user = UserRepository::findById((int) $this->adminUser['id']);
+        $settings['account_username'] = (string) ($user['username'] ?? $this->adminUser['username'] ?? '');
+        $settings['account_email'] = (string) ($user['email'] ?? $this->adminUser['email'] ?? '');
+
+        return $this->renderGroup('settings', '站点设置', $settings, [], 200);
+    }
+
+    public function update(): string
+    {
+        Csrf::requireValid();
+        $input = $this->collect(self::GENERAL_KEYS);
+        $accountEmail = strtolower(post_str('account_email'));
+        foreach (['footer_left', 'footer_middle', 'footer_right'] as $footerKey) {
+            $input[$footerKey] = str_replace(["\r\n", "\r"], "\n", $input[$footerKey]);
+        }
+        $input['site_title'] = trim((string) preg_replace('/\s+/u', ' ', $input['site_title']));
+        $input['author_name'] = trim((string) preg_replace('/\s+/u', ' ', $input['author_name']));
+        $input['show_author_bio'] = $input['show_author_bio'] === '1' ? '1' : '0';
+
+        $errors = [];
+        $limits = [
+            'site_title' => [1, 60, '站点名称'],
+            'site_tagline' => [0, 120, '站点副标题'],
+            'site_description' => [0, 255, '站点描述'],
+            'author_name' => [1, 40, '作者名称'],
+            'author_bio' => [0, 300, '作者简介'],
+            'footer_left' => [0, 200, '页脚左侧文字'],
+            'footer_middle' => [0, 200, '页脚中间文字'],
+            'footer_right' => [0, 200, '页脚右侧文字'],
+        ];
+        foreach ($limits as $key => [$min, $max, $label]) {
+            $length = mb_strlen($input[$key]);
+            if ($length < $min || $length > $max) {
+                $errors[] = $min > 0
+                    ? sprintf('%s长度需为 %d–%d 个字符。', $label, $min, $max)
+                    : sprintf('%s不能超过 %d 个字符。', $label, $max);
+            }
+        }
+
+        $perPage = filter_var($input['posts_per_page'], FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 20],
+        ]);
+        if ($perPage === false) {
+            $errors[] = '每页文章数需为 1–20 之间的整数。';
+        }
+        if (!in_array($input['comment_moderation'], ['0', '1'], true)) {
+            $errors[] = '评论审核选项无效。';
+        }
+        if (!in_array($input['avatar_shape'], ['circle', 'square'], true)) {
+            $errors[] = '作者头像形状选项无效。';
+        }
+        if (
+            $accountEmail !== ''
+            && (filter_var($accountEmail, FILTER_VALIDATE_EMAIL) === false || strlen($accountEmail) > 190)
+        ) {
+            $errors[] = '电子邮箱格式不正确；不填写时可以留空。';
+        } elseif ($accountEmail !== '' && UserRepository::emailExists($accountEmail, (int) $this->adminUser['id'])) {
+            $errors[] = '该邮箱已被其他账号使用。';
+        }
+
+        if ($errors !== []) {
+            $input['posts_per_page'] = (string) $perPage;
+            $input['account_username'] = (string) $this->adminUser['username'];
+            $input['account_email'] = $accountEmail;
+
+            return $this->renderGroup('settings', '站点设置', $input, $errors, 422);
+        }
+
+        SettingRepository::updateMany($input);
+        UserRepository::updateEmail((int) $this->adminUser['id'], $accountEmail);
+        flash('success', '站点设置已保存。');
+        redirect('/admin/settings');
+    }
+
+    public function features(): string
+    {
+        return $this->renderGroup('settings-features', '功能', $this->currentSettings(self::FEATURE_KEYS), [], 200);
+    }
+
+    public function updateFeatures(): string
+    {
+        Csrf::requireValid();
+        $input = $this->collect(self::FEATURE_KEYS);
+        $input['seo_keywords'] = trim((string) preg_replace('/\s+/u', ' ', $input['seo_keywords']));
+        $input['pseudo_static_style'] = in_array($input['pseudo_static_style'], ['default', 'recommended'], true)
+            ? $input['pseudo_static_style']
+            : 'default';
+        $input['pseudo_static_server'] = in_array(
+            $input['pseudo_static_server'],
+            ['apache', 'iis', 'nginx', 'lighttpd'],
+            true
+        )
+            ? $input['pseudo_static_server']
+            : 'apache';
+        $input['pseudo_static_post_pattern'] = PseudoStatic::normalizePostPattern($input['pseudo_static_post_pattern']);
+        $input['gravatar_sources'] = str_replace(["\r\n", "\r"], "\n", $input['gravatar_sources']);
+        $scheduleInput = $input['links_recheck_schedule'];
+        $input['links_auto_recheck'] = $scheduleInput === 'off' ? '0' : '1';
+        $input['links_recheck_schedule'] = FriendLinkService::normalizeSchedule($scheduleInput);
+        foreach (
+            [
+                'links_page_eyebrow',
+                'links_page_title',
+                'links_page_subtitle',
+                'links_list_eyebrow',
+                'links_list_title',
+                'links_apply_eyebrow',
+                'links_apply_title',
+                'links_apply_foot',
+                'links_empty_text',
+            ] as $textKey
+        ) {
+            $input[$textKey] = trim((string) preg_replace('/\s+/u', ' ', $input[$textKey]));
+        }
+        $input['links_apply_note'] = trim(str_replace(["\r\n", "\r"], "\n", $input['links_apply_note']));
+        $input['comment_blocked_keywords'] = CommentSafety::normalizeKeywords($input['comment_blocked_keywords']);
+        $input['comment_gray_keywords'] = CommentSafety::normalizeGrayKeywords($input['comment_gray_keywords']);
+        $input['comment_gray_threshold'] = trim($input['comment_gray_threshold']);
+        $flagKeys = [
+            'seo_auto_description',
+            'seo_auto_keywords',
+            'seo_canonical',
+            'seo_open_graph',
+            'seo_index',
+            'links_auto_review',
+            'links_auto_recheck',
+            'comment_safety_enabled',
+        ];
+        foreach ($flagKeys as $flagKey) {
+            $input[$flagKey] = $input[$flagKey] === '1' ? '1' : '0';
+        }
+
+        $errors = [];
+        $postPatternError = PseudoStatic::postPatternError($input['pseudo_static_post_pattern']);
+        if ($postPatternError !== null) {
+            $errors[] = $postPatternError;
+        }
+        foreach (
+            [
+                'comment_blocked_keywords' => ['绝对屏蔽关键词', ''],
+                'comment_gray_keywords' => ['灰度屏蔽关键词', 'gray'],
+            ] as $regexKey => [$regexLabel, $regexMode]
+        ) {
+            $invalidRegexes = CommentSafety::invalidRegexRules($input[$regexKey], $regexMode === 'gray');
+            if ($invalidRegexes !== []) {
+                $errors[] = $regexLabel . '包含无效正则表达式：'
+                    . implode('、', array_slice($invalidRegexes, 0, 3)) . '。';
+            }
+        }
+        if (
+            preg_match('/^\d{1,3}$/', $input['comment_gray_threshold']) !== 1
+            || (int) $input['comment_gray_threshold'] > 100
+        ) {
+            $errors[] = '灰度审核分数需为 0–100 的整数。';
+        } else {
+            $input['comment_gray_threshold'] = (string) (int) $input['comment_gray_threshold'];
+        }
+        $limits = [
+            'seo_keywords' => [0, 200, 'SEO 关键词'],
+            'links_page_eyebrow' => [0, 40, '友情链接页面小标题'],
+            'links_page_title' => [0, 80, '友情链接页面标题'],
+            'links_page_subtitle' => [0, 200, '友情链接页面副标题'],
+            'links_list_eyebrow' => [0, 40, '友链列表小标题'],
+            'links_list_title' => [0, 80, '友链列表标题'],
+            'links_apply_eyebrow' => [0, 40, '申请区小标题'],
+            'links_apply_title' => [0, 80, '申请区标题'],
+            'links_apply_note' => [0, 800, '申请说明'],
+            'links_apply_foot' => [0, 300, '申请区底部说明'],
+            'links_empty_text' => [0, 200, '空列表提示'],
+            'comment_blocked_keywords' => [0, 10000, '评论屏蔽关键词'],
+            'comment_gray_keywords' => [0, 10000, '灰度屏蔽关键词'],
+        ];
+        foreach ($limits as $key => [$min, $max, $label]) {
+            $length = mb_strlen($input[$key]);
+            if ($length < $min || $length > $max) {
+                $errors[] = sprintf('%s不能超过 %d 个字符。', $label, $max);
+            }
+        }
+        $sources = [];
+        foreach (explode("\n", $input['gravatar_sources']) as $line) {
+            $source = trim($line);
+            if ($source === '') {
+                continue;
+            }
+            $parts = parse_url($source);
+            if (
+                filter_var($source, FILTER_VALIDATE_URL) === false
+                || !is_array($parts)
+                || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
+                || empty($parts['host'])
+                || isset($parts['user'])
+                || isset($parts['pass'])
+                || isset($parts['query'])
+                || isset($parts['fragment'])
+                || mb_strlen($source) > 500
+            ) {
+                $errors[] = 'Gravatar 源地址需为不含查询参数的 http(s) 基础地址，例如 https://www.gravatar.com/avatar/。';
+                continue;
+            }
+            $sources[] = rtrim($source, '/') . '/';
+        }
+        $input['gravatar_sources'] = $sources === []
+            ? "https://www.gravatar.com/avatar/"
+            : implode("\n", array_values(array_unique($sources)));
+
+        $wasRecheck = setting('links_auto_recheck', '0') === '1';
+        $oldSchedule = FriendLinkService::normalizeSchedule(setting('links_recheck_schedule', 'three_days'));
+        $oldNext = setting('links_next_recheck_at', '');
+        if ($input['links_auto_recheck'] === '1') {
+            if (
+                !$wasRecheck
+                || $oldSchedule !== $input['links_recheck_schedule']
+                || $oldNext === ''
+                || strtotime($oldNext) === false
+            ) {
+                $input['links_next_recheck_at'] = FriendLinkService::nextRecheckValue(
+                    true,
+                    $input['links_recheck_schedule']
+                );
+            } else {
+                $input['links_next_recheck_at'] = $oldNext;
+            }
+        } else {
+            $input['links_next_recheck_at'] = '';
+        }
+        if ($errors !== []) {
+            return $this->renderGroup('settings-features', '功能', $input, $errors, 422);
+        }
+
+        SettingRepository::updateMany($input);
+        $linkOrder = post_str('link_order');
+        if ($linkOrder !== '') {
+            $linkIds = [];
+            foreach (explode(',', $linkOrder) as $linkId) {
+                $linkId = (int) trim($linkId);
+                if ($linkId > 0) {
+                    $linkIds[] = $linkId;
+                }
+            }
+            if ($linkIds !== []) {
+                FriendLinkRepository::reorder($linkIds);
+            }
+        }
+        if (post_str('write_pseudo_static_rules') === '1') {
+            $writeResult = PseudoStatic::writeServerRule(
+                $input['pseudo_static_server'],
+                $input['pseudo_static_post_pattern']
+            );
+            if ($writeResult['ok']) {
+                flash('success', '功能设置已保存。' . $writeResult['message']);
+            } else {
+                flash('error', '功能设置已保存，但' . $writeResult['message']);
+            }
+        } else {
+            flash('success', '功能设置已保存。');
+        }
+        redirect($this->tabbedPath('/admin/settings/features', ['seo', 'avatar', 'links', 'comments']));
+    }
+
+    public function style(): string
+    {
+        $settings = array_merge(Appearance::values(), $this->currentSettings(self::STYLE_KEYS));
+
+        return $this->renderGroup('settings-style', '样式', $settings, [], 200);
+    }
+
+    public function updateStyle(): string
+    {
+        Csrf::requireValid();
+        $input = $this->collect(self::STYLE_KEYS);
+        $current = Appearance::values();
+        $input['site_logo'] = $current['site_logo'];
+        $input['theme_bg_image'] = $current['theme_bg_image'];
+
+        if (post_str('reset_theme') === '1') {
+            foreach (Appearance::DEFAULTS as $key => $default) {
+                $input[$key] = $default;
+            }
+            $input['calendar_style'] = setting('calendar_style', 'month') === 'heatmap' ? 'heatmap' : 'month';
+            SettingRepository::updateMany($input);
+            flash('success', '样式已恢复默认。');
+            redirect($this->tabbedPath('/admin/settings/style', ['calendar', 'brand', 'appearance']));
+        }
+
+        $input['calendar_style'] = $input['calendar_style'] === 'heatmap' ? 'heatmap' : 'month';
+        if (!in_array($input['site_logo_mode'], ['logo', 'title', 'both'], true)) {
+            $input['site_logo_mode'] = 'both';
+        }
+        $colorKeys = [
+            'theme_bg_color',
+            'theme_color_text',
+            'theme_color_muted',
+            'theme_color_primary',
+            'theme_color_primary_dark',
+            'theme_color_accent',
+        ];
+        foreach ($colorKeys as $colorKey) {
+            $input[$colorKey] = Appearance::normalizeColor($input[$colorKey], Appearance::DEFAULTS[$colorKey]);
+        }
+
+        $errors = [];
+        $opacity = filter_var($input['theme_card_opacity'], FILTER_VALIDATE_FLOAT);
+        if ($opacity === false || $opacity < 0.2 || $opacity > 0.95) {
+            $errors[] = '卡片透明度需为 0.20–0.95 之间的数字。';
+            $opacity = 0.58;
+        }
+        $blur = filter_var($input['theme_glass_blur'], FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0, 'max_range' => 60],
+        ]);
+        if ($blur === false) {
+            $errors[] = '磨砂玻璃效果需为 0–60 之间的整数。';
+            $blur = 26;
+        }
+        $radius = filter_var($input['theme_card_radius'], FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0, 'max_range' => 48],
+        ]);
+        if ($radius === false) {
+            $errors[] = '卡片圆角需为 0–48 之间的整数。';
+            $radius = 28;
+        }
+        $input['theme_card_opacity'] = number_format((float) $opacity, 2, '.', '');
+        $input['theme_glass_blur'] = (string) $blur;
+        $input['theme_card_radius'] = (string) $radius;
+        $input['sidebar_card_order'] = implode(',', SidebarCards::normalize($input['sidebar_card_order']));
+        if ($errors !== []) {
+            return $this->renderGroup('settings-style', '样式', $input, $errors, 422);
+        }
+
+        if (post_str('remove_site_logo') === '1') {
+            $input['site_logo'] = '';
+        } elseif ($this->hasUploadedFile('site_logo_file')) {
+            try {
+                $stored = Uploader::storeImage($_FILES['site_logo_file']);
+                $input['site_logo'] = $stored['url'];
+            } catch (HttpException $exception) {
+                $errors[] = 'Logo 上传失败：' . $exception->getMessage();
+            } catch (Throwable $exception) {
+                banqiao_log('Logo upload failed: ' . $exception->getMessage());
+                $errors[] = 'Logo 上传失败，请稍后重试。';
+            }
+        }
+        if (post_str('remove_theme_bg_image') === '1') {
+            $input['theme_bg_image'] = '';
+        } elseif ($this->hasUploadedFile('theme_bg_image_file')) {
+            try {
+                $stored = Uploader::storeImage($_FILES['theme_bg_image_file']);
+                $input['theme_bg_image'] = $stored['url'];
+            } catch (HttpException $exception) {
+                $errors[] = '背景图片上传失败：' . $exception->getMessage();
+            } catch (Throwable $exception) {
+                banqiao_log('Background upload failed: ' . $exception->getMessage());
+                $errors[] = '背景图片上传失败，请稍后重试。';
+            }
+        }
+        if ($errors !== []) {
+            return $this->renderGroup('settings-style', '样式', $input, $errors, 422);
+        }
+
+        SettingRepository::updateMany($input);
+        flash('success', '样式设置已保存。');
+        redirect($this->tabbedPath('/admin/settings/style', ['calendar', 'brand', 'appearance']));
+    }
+
+    /**
+     * 回到设置页时保留当前选项卡。
+     *
+     * @param list<string> $allowedTabs
+     */
+    private function tabbedPath(string $path, array $allowedTabs): string
+    {
+        $tab = post_str('active_tab');
+
+        return in_array($tab, $allowedTabs, true) ? $path . '?tab=' . rawurlencode($tab) : $path;
+    }
+
+    private function hasUploadedFile(string $key): bool
+    {
+        return isset($_FILES[$key]) && is_array($_FILES[$key])
+            && (int) ($_FILES[$key]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return array<string, string>
+     */
+    private function collect(array $keys): array
+    {
+        $input = [];
+        foreach ($keys as $key) {
+            $input[$key] = post_str($key);
+        }
+
+        return $input;
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return array<string, string>
+     */
+    private function currentSettings(array $keys): array
+    {
+        $defaults = array_merge(Appearance::DEFAULTS, self::FOOTER_DEFAULTS, FriendLinkService::PAGE_DEFAULTS, [
+            'posts_per_page' => '6',
+            'comment_moderation' => '1',
+            'avatar_shape' => 'circle',
+            'show_author_bio' => '1',
+            'seo_auto_description' => '1',
+            'seo_auto_keywords' => '1',
+            'seo_canonical' => '1',
+            'seo_open_graph' => '1',
+            'seo_index' => '1',
+            'pseudo_static_style' => 'default',
+            'pseudo_static_server' => 'apache',
+            'pseudo_static_post_pattern' => '',
+            'gravatar_sources' => "https://www.gravatar.com/avatar/",
+            'links_auto_review' => '1',
+            'links_auto_recheck' => '0',
+            'links_recheck_schedule' => 'three_days',
+            'comment_safety_enabled' => '1',
+            'comment_blocked_keywords' => '',
+            'comment_gray_keywords' => '',
+            'comment_gray_threshold' => '3',
+            'calendar_style' => 'month',
+        ]);
+        $settings = [];
+        foreach ($keys as $key) {
+            $settings[$key] = setting($key, $defaults[$key] ?? '');
+        }
+
+        return $settings;
+    }
+
+    /**
+     * @param array<string, string> $settings
+     * @param list<string> $errors
+     */
+    private function renderGroup(string $template, string $title, array $settings, array $errors, int $status): string
+    {
+        if ($status === 422) {
+            http_response_code(422);
+        }
+
+        return $this->render($template, [
+            'settings' => $settings,
+            'errors' => $errors,
+        ], $title);
+    }
+}

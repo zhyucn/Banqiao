@@ -1,0 +1,7 @@
+# 除静态资源外，禁止直接访问系统源码、配置与模板。
+Require all denied
+
+<FilesMatch "\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?)$">
+    Require all granted
+</FilesMatch>
+

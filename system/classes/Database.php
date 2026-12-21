@@ -40,6 +40,9 @@ final class Database
         }
 
         $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $host, $port, $name, $charset);
+        $multiStatementsAttribute = defined('Pdo\\Mysql::ATTR_MULTI_STATEMENTS')
+            ? (int) constant('Pdo\\Mysql::ATTR_MULTI_STATEMENTS')
+            : PDO::MYSQL_ATTR_MULTI_STATEMENTS;
         $pdo = new PDO(
             $dsn,
             (string) ($config['user'] ?? ''),
@@ -49,7 +52,7 @@ final class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_STRINGIFY_FETCHES => false,
-                PDO::MYSQL_ATTR_MULTI_STATEMENTS => false,
+                $multiStatementsAttribute => false,
             ]
         );
 

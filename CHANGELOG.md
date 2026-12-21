@@ -7,6 +7,7 @@
 ### 修复
 
 - 页脚设置支持超链接：可使用 Markdown 风格 `[文字](地址)` 或安全 HTML `<a href="地址">文字</a>`；此前页脚只按纯文本转义，超链接代码会被直接显示。
+- 修复 PHP 8.5 下开启调试模式时出现的 `PDO::MYSQL_ATTR_MULTI_STATEMENTS` 弃用警告：PHP 8.5+ 自动改用 `Pdo\Mysql::ATTR_MULTI_STATEMENTS`，旧版 PHP 保持原常量，继续禁用多语句执行。
 
 ### 新增
 

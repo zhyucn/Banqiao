@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 轻量数据库迁移：补充评论回复与文章置顶字段，更新旧版评论邮件默认模板，并将文章地址重编为顺序的 post-N。
+ * 轻量数据库迁移：补充评论回复与文章置顶字段，并将文章地址重编为顺序的 post-N。
  *
  * 运行：php scripts/migrate.php
  */
@@ -9,7 +9,6 @@
 declare(strict_types=1);
 
 use Banqiao\System\Database;
-use Banqiao\System\CommentMailer;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
@@ -147,19 +146,6 @@ foreach ($commentReplyColumns as $commentReplyColumn => $commentReplySql) {
         $pdo->exec($commentReplySql);
         echo "已添加 comments." . $commentReplyColumn . " 邮件回复字段。\n";
     }
-}
-
-$mailReplyBody = $pdo->query("SELECT value FROM settings WHERE name = 'mail_reply_body'")->fetchColumn();
-$legacyMailReplyBody = is_string($mailReplyBody)
-    && hash_equals(CommentMailer::LEGACY_DEFAULT_BODY_SHA256, hash('sha256', $mailReplyBody));
-if ($legacyMailReplyBody) {
-    $updateMailTemplate = $pdo->prepare('UPDATE settings SET value = :value WHERE name = :name');
-    $updateMailTemplate->execute(['value' => CommentMailer::DEFAULT_BODY, 'name' => 'mail_reply_body']);
-    $mailReplySubject = $pdo->query("SELECT value FROM settings WHERE name = 'mail_reply_subject'")->fetchColumn();
-    if (is_string($mailReplySubject) && $mailReplySubject === CommentMailer::LEGACY_DEFAULT_SUBJECT) {
-        $updateMailTemplate->execute(['value' => CommentMailer::DEFAULT_SUBJECT, 'name' => 'mail_reply_subject']);
-    }
-    echo "已将未修改的旧版评论邮件模板更新为博主回复通知模板。\n";
 }
 
 $legacyPosts = (int) $pdo->query("SELECT COUNT(*) FROM posts WHERE slug NOT REGEXP '^post-[0-9]+$'")->fetchColumn();

@@ -13,7 +13,6 @@ use Banqiao\System\Controllers\FrontController;
 use Banqiao\System\Controllers\FriendLinkController;
 use Banqiao\System\Router;
 use Banqiao\Users\Controllers\AdminController;
-use Banqiao\Users\Controllers\AiImageController;
 use Banqiao\Users\Controllers\CommentAdminController;
 use Banqiao\Users\Controllers\FriendLinkAdminController;
 use Banqiao\Users\Controllers\PostAdminController;
@@ -93,6 +92,5 @@ $router->get('/admin/security', [SecurityAdminController::class, 'index']);
 $router->post('/admin/security', [SecurityAdminController::class, 'update']);
 $router->post('/admin/security/password', [SecurityAdminController::class, 'password']);
 $router->post('/admin/upload', [UploadController::class, 'upload']);
-$router->post('/admin/ai-image', [AiImageController::class, 'generate']);
 
 return $router;

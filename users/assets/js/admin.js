@@ -95,7 +95,6 @@
         }
 
         var uploadUrl = host.getAttribute('data-upload-url') || '';
-        var aiImageUrl = host.getAttribute('data-ai-image-url') || '';
         var uploadImage = function (file) {
             if (!uploadUrl) {
                 return Promise.reject(new Error('图片上传地址不可用，请刷新页面后重试。'));
@@ -117,40 +116,12 @@
                 });
             });
         };
-        var generateAiImage = aiImageUrl
-            ? function (payload) {
-                var titleInput = document.getElementById('post-title');
-                var excerptInput = document.getElementById('post-excerpt');
-                return window.fetch(aiImageUrl, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        title: titleInput ? titleInput.value : '',
-                        excerpt: excerptInput ? excerptInput.value : '',
-                        content: payload && payload.content ? payload.content : ''
-                    })
-                }).then(function (response) {
-                    return response.json().catch(function () {
-                        return {};
-                    }).then(function (data) {
-                        if (!response.ok || !data || !data.ok || !data.url) {
-                            throw new Error(data && data.message ? data.message : 'AI 配图生成失败，请稍后重试。');
-                        }
-                        return data;
-                    });
-                });
-            }
-            : null;
 
         try {
             var editor = window.BanqiaoTiptap.createEditor(host, {
                 content: fallback.value || '',
                 placeholder: host.getAttribute('data-editor-placeholder') || '开始写作…',
                 uploadImage: uploadImage,
-                generateAiImage: generateAiImage,
                 onUpdate: function (html) {
                     fallback.value = html;
                 }
@@ -1159,33 +1130,6 @@
         });
     }
 
-    function enableAiImageSettings() {
-        var protocol = document.querySelector('[data-ai-image-protocol]');
-        var apiUrl = document.getElementById('setting-ai-image-api-url');
-        var model = document.getElementById('setting-ai-image-model');
-        if (!protocol || !apiUrl || !model) {
-            return;
-        }
-        var previous = protocol.options[protocol.selectedIndex];
-        protocol.addEventListener('change', function () {
-            var current = protocol.options[protocol.selectedIndex];
-            if (!current || !previous) {
-                return;
-            }
-            var currentUrl = current.getAttribute('data-default-api-url') || '';
-            var currentModel = current.getAttribute('data-default-model') || '';
-            if (apiUrl.value.trim() === '' || apiUrl.value.trim() === (previous.getAttribute('data-default-api-url') || '')) {
-                apiUrl.value = currentUrl;
-            }
-            if (model.value.trim() === '' || model.value.trim() === (previous.getAttribute('data-default-model') || '')) {
-                model.value = currentModel;
-            }
-            apiUrl.placeholder = currentUrl;
-            model.placeholder = currentModel;
-            previous = current;
-        });
-    }
-
     function enableMailTemplatePreview() {
         var button = document.querySelector('[data-mail-template-preview]');
         var dialog = document.getElementById('mail-template-preview');
@@ -1203,11 +1147,11 @@
                 .replace(/'/g, '&#039;');
         };
         var render = function (template) {
-            return template.replace(/\{(site_title|site_url|post_title|post_url|comment_author|comment_content|reply_author|original_comment|comment_status|year)\}/g, function (token) {
+            return template.replace(/\{(site_title|site_url|comment_author|comment_content|comment_status|post_title|post_url|year)\}/g, function (token) {
                 var key = token.slice(1, -1).replace(/_/g, '-');
                 var value = dialog.getAttribute('data-sample-' + key);
                 var rendered = escapeHtml(value === null ? '' : value);
-                if (key === 'comment-content' || key === 'original-comment') {
+                if (key === 'comment-content') {
                     rendered = rendered.replace(/\r?\n/g, '<br>');
                 }
                 return rendered;
@@ -1261,7 +1205,6 @@
     enablePostTagPicker();
     enablePostStatusPreview();
     enablePostDatePickers();
-    enableAiImageSettings();
     enableMailTemplatePreview();
     initializeEditor();
 }());

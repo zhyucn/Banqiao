@@ -9,7 +9,6 @@
  * @var list<array<string, mixed>> $categories
  * @var list<array<string, mixed>> $allTags
  * @var string $uploadUrl
- * @var string $aiImageUrl
  */
 
 declare(strict_types=1);
@@ -110,7 +109,6 @@ foreach ($errors as $error) {
                         id="post-editor"
                         class="tiptap-editor-host"
                         data-upload-url="<?= e($uploadUrl) ?>"
-                        data-ai-image-url="<?= e((string) ($aiImageUrl ?? '')) ?>"
                         data-editor-placeholder="从这里开始写下你的想法…"
                     ></div>
                     <textarea id="post-content" class="editor-fallback" name="content" rows="20" maxlength="300000" required placeholder="在这里编写正文，支持基础 HTML 标签…"<?= $contentErrors !== [] ? ' aria-invalid="true" aria-describedby="post-content-error"' : '' ?>><?= e((string) $form['content']) ?></textarea>

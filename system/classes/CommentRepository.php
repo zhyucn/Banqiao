@@ -60,9 +60,9 @@ final class CommentRepository
     {
         $statement = Database::pdo()->prepare(
             'INSERT INTO comments (post_id, user_id, parent_id, author_name, author_email, '
-            . 'author_url, content, status, ip_hash, user_agent, created_at) VALUES '
+            . 'notify_reply, author_url, content, status, ip_hash, user_agent, created_at) VALUES '
             . '(:post_id, :user_id, :parent_id, :author_name, :author_email, '
-            . ':author_url, :content, :status, :ip_hash, :user_agent, :created_at)'
+            . ':notify_reply, :author_url, :content, :status, :ip_hash, :user_agent, :created_at)'
         );
         $statement->execute([
             'post_id' => $data['post_id'],
@@ -70,6 +70,7 @@ final class CommentRepository
             'parent_id' => $data['parent_id'] ?? null,
             'author_name' => $data['author_name'],
             'author_email' => $data['author_email'],
+            'notify_reply' => (int) ($data['notify_reply'] ?? 0) === 1 ? 1 : 0,
             'author_url' => $data['author_url'],
             'content' => $data['content'],
             'status' => $data['status'],
@@ -79,6 +80,23 @@ final class CommentRepository
         ]);
 
         return (int) Database::pdo()->lastInsertId();
+    }
+
+    public static function markEmailReplySent(int $id, string $sentAt): void
+    {
+        $statement = Database::pdo()->prepare(
+            "UPDATE comments SET email_reply_sent_at = :sent_at, email_reply_error = '' WHERE id = :id"
+        );
+        $statement->execute(['sent_at' => $sentAt, 'id' => $id]);
+    }
+
+    public static function markEmailReplyFailed(int $id, string $error): void
+    {
+        $statement = Database::pdo()->prepare('UPDATE comments SET email_reply_error = :error WHERE id = :id');
+        $statement->execute([
+            'error' => mb_substr($error !== '' ? $error : '邮件发送失败。', 0, 255),
+            'id' => $id,
+        ]);
     }
 
     public static function updateStatus(int $id, string $status): void

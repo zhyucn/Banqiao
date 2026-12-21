@@ -10,6 +10,7 @@
 declare(strict_types=1);
 
 use Banqiao\System\Auth;
+use Banqiao\System\CommentMailer;
 
 $commentUser = Auth::user();
 $oldComment = $_SESSION['_comment_old'] ?? [];
@@ -27,6 +28,8 @@ $commentEmail = $commentUser !== null ? (string) $commentUser['email'] : (string
 $commentWebsite = (string) ($oldComment['author_url'] ?? '');
 $commentContent = (string) ($oldComment['content'] ?? '');
 $commentCount = count($comments);
+$commentMailReplyEnabled = CommentMailer::isEnabled();
+$commentNotifyReply = $commentMailReplyEnabled && (string) ($oldComment['notify_reply'] ?? '1') === '1';
 
 $commentAuthors = [];
 foreach ($comments as $commentRow) {
@@ -140,6 +143,16 @@ $replyTargetName = $replyTarget !== null ? (string) $replyTarget['author_name'] 
                     ) ?>
                     以 <strong><?= e($commentDisplayName) ?></strong> 的身份评论
                 </p>
+                <?php if ($commentMailReplyEnabled) : ?>
+                    <div class="comment-mail-opt-row">
+                        <span class="comment-mail-address"><?= e((string) $commentUser['email']) ?></span>
+                        <label class="comment-mail-opt" for="comment-mail-reply-logged" title="勾选后接收评论邮件回复">
+                            <input id="comment-mail-reply-logged" name="notify_reply" type="checkbox" value="1"<?= $commentNotifyReply ? ' checked' : '' ?>>
+                            <span class="comment-mail-opt-ui" aria-hidden="true"></span>
+                            <span>邮件回复</span>
+                        </label>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
             <form class="comment-form" method="post" action="<?= e(url('/post/' . rawurlencode((string) $post['slug']) . '/comment')) ?>#comment-form-wrap">
                 <?= csrf_field() ?>
@@ -159,10 +172,19 @@ $replyTargetName = $replyTarget !== null ? (string) $replyTarget['author_name'] 
                             <label for="comment-author">称呼 <span aria-hidden="true">*</span></label>
                             <input id="comment-author" name="author_name" type="text" value="<?= e($commentName) ?>" minlength="2" maxlength="40" required autocomplete="name" placeholder="怎么称呼你">
                         </div>
-                        <div class="field">
+                        <div class="field comment-email-field">
                             <label for="comment-email">邮箱（选填）</label>
-                            <input id="comment-email" name="author_email" type="email" value="<?= e($commentEmail) ?>" maxlength="190" autocomplete="email" placeholder="name@example.com">
-                            <small class="field-hint">用于显示 Gravatar 头像，不会公开。</small>
+                            <div class="comment-email-control">
+                                <input id="comment-email" name="author_email" type="email" value="<?= e($commentEmail) ?>" maxlength="190" autocomplete="email" placeholder="name@example.com">
+                                <?php if ($commentMailReplyEnabled) : ?>
+                                    <label class="comment-mail-opt" for="comment-mail-reply" title="勾选后接收评论邮件回复">
+                                        <input id="comment-mail-reply" name="notify_reply" type="checkbox" value="1"<?= $commentNotifyReply ? ' checked' : '' ?>>
+                                        <span class="comment-mail-opt-ui" aria-hidden="true"></span>
+                                        <span>邮件回复</span>
+                                    </label>
+                                <?php endif; ?>
+                            </div>
+                            <small class="field-hint">用于显示 Gravatar 头像，不会公开。<?= $commentMailReplyEnabled ? '勾选“邮件回复”可接收自动回复。' : '' ?></small>
                         </div>
                         <div class="field">
                             <label for="comment-url">个人网站</label>

@@ -1,0 +1,136 @@
+<?php
+
+/**
+ * 站点设置 → 功能 → 评论安全与邮件：自动邮件回复设置。
+ *
+ * @var array<string, string> $settings
+ */
+
+declare(strict_types=1);
+?>
+
+<section class="admin-card feature-card settings-mail-card" id="settings-mail-reply" aria-labelledby="settings-mail-reply-title">
+    <header class="admin-card-head admin-card-head-compact">
+        <div>
+            <p class="admin-eyebrow">Mail reply</p>
+            <h2 id="settings-mail-reply-title">邮件自动回复</h2>
+        </div>
+    </header>
+    <p class="settings-card-desc">评论成功提交后，若访客填写邮箱并选择接收邮件回复，将通过 SMTP 自动发送回复邮件。回复内容支持 HTML 模板与变量占位符。</p>
+
+    <div class="feature-options">
+        <div class="form-field form-field-wide">
+            <div class="form-check feature-check">
+                <input id="setting-mail-reply-enabled" name="mail_reply_enabled" type="checkbox" value="1"<?= $settings['mail_reply_enabled'] === '1' ? ' checked' : '' ?>>
+                <label for="setting-mail-reply-enabled">
+                    <strong>启用评论自动邮件回复</strong>
+                    <small>发信使用下方 SMTP 配置；未填写邮箱或访客选择“不收回复邮件”时不会发送。</small>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="mail-settings-block">
+        <div class="mail-settings-title">SMTP 发信设置</div>
+        <div class="mail-settings-grid">
+            <div class="form-field">
+                <label for="setting-mail-smtp-host">SMTP 服务器</label>
+                <input id="setting-mail-smtp-host" name="mail_smtp_host" type="text" value="<?= e($settings['mail_smtp_host']) ?>" maxlength="255" placeholder="smtp.example.com" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-smtp-port">SMTP 端口</label>
+                <input id="setting-mail-smtp-port" name="mail_smtp_port" type="number" min="1" max="65535" step="1" value="<?= e($settings['mail_smtp_port']) ?>">
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-smtp-encryption">加密方式</label>
+                <select id="setting-mail-smtp-encryption" name="mail_smtp_encryption">
+                    <option value="ssl"<?= $settings['mail_smtp_encryption'] === 'ssl' ? ' selected' : '' ?>>SSL（通常 465）</option>
+                    <option value="tls"<?= $settings['mail_smtp_encryption'] === 'tls' ? ' selected' : '' ?>>STARTTLS（通常 587）</option>
+                    <option value="none"<?= $settings['mail_smtp_encryption'] === 'none' ? ' selected' : '' ?>>不加密</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-smtp-username">SMTP 用户名</label>
+                <input id="setting-mail-smtp-username" name="mail_smtp_username" type="text" value="<?= e($settings['mail_smtp_username']) ?>" maxlength="190" placeholder="name@example.com" autocomplete="username" spellcheck="false">
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-smtp-password">SMTP 密码 / 授权码</label>
+                <input id="setting-mail-smtp-password" name="mail_smtp_password" type="password" value="" maxlength="500" placeholder="<?= $settings['mail_smtp_password_set'] ? '已保存，留空保持不变' : '邮箱密码或授权码' ?>" autocomplete="new-password">
+                <small class="form-help"><?= $settings['mail_smtp_password_set'] ? '已保存密码，留空不会覆盖。' : '保存后不会回显密码。' ?></small>
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-from-email">发件人邮箱</label>
+                <input id="setting-mail-from-email" name="mail_from_email" type="email" value="<?= e($settings['mail_from_email']) ?>" maxlength="190" placeholder="noreply@example.com" autocomplete="email">
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-from-name">发件人名称</label>
+                <input id="setting-mail-from-name" name="mail_from_name" type="text" value="<?= e($settings['mail_from_name']) ?>" maxlength="80" placeholder="留空使用站点名称">
+            </div>
+        </div>
+        <div class="mail-test-row">
+            <span>使用已保存配置测试连接：</span>
+            <button class="admin-button admin-button-ghost admin-button-small" type="submit" form="mail-connection-form" name="mail_test_protocol" value="smtp">测试 SMTP</button>
+        </div>
+    </div>
+
+    <div class="mail-settings-block">
+        <div class="mail-settings-title">POP3 / IMAP 收信设置</div>
+        <p class="mail-settings-note">自动回复由 SMTP 发出；下方是可选的收信服务器配置，保存后可测试 POP3 或 IMAP 收件箱连接。</p>
+        <div class="mail-settings-grid">
+            <div class="form-field">
+                <label for="setting-mail-inbox-protocol">收信协议</label>
+                <select id="setting-mail-inbox-protocol" name="mail_inbox_protocol">
+                    <option value="none"<?= $settings['mail_inbox_protocol'] === 'none' ? ' selected' : '' ?>>不启用</option>
+                    <option value="pop3"<?= $settings['mail_inbox_protocol'] === 'pop3' ? ' selected' : '' ?>>POP3</option>
+                    <option value="imap"<?= $settings['mail_inbox_protocol'] === 'imap' ? ' selected' : '' ?>>IMAP</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-inbox-host">收信服务器</label>
+                <input id="setting-mail-inbox-host" name="mail_inbox_host" type="text" value="<?= e($settings['mail_inbox_host']) ?>" maxlength="255" placeholder="pop.example.com / imap.example.com" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-inbox-port">收信端口</label>
+                <input id="setting-mail-inbox-port" name="mail_inbox_port" type="number" min="1" max="65535" step="1" value="<?= e($settings['mail_inbox_port']) ?>">
+                <small class="form-help">POP3：995（SSL）/ 110（STARTTLS）；IMAP：993（SSL）/ 143（STARTTLS）。</small>
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-inbox-encryption">收信加密方式</label>
+                <select id="setting-mail-inbox-encryption" name="mail_inbox_encryption">
+                    <option value="ssl"<?= $settings['mail_inbox_encryption'] === 'ssl' ? ' selected' : '' ?>>SSL</option>
+                    <option value="tls"<?= $settings['mail_inbox_encryption'] === 'tls' ? ' selected' : '' ?>>STARTTLS</option>
+                    <option value="none"<?= $settings['mail_inbox_encryption'] === 'none' ? ' selected' : '' ?>>不加密</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-inbox-username">收信用户名</label>
+                <input id="setting-mail-inbox-username" name="mail_inbox_username" type="text" value="<?= e($settings['mail_inbox_username']) ?>" maxlength="190" autocomplete="username" spellcheck="false">
+            </div>
+            <div class="form-field">
+                <label for="setting-mail-inbox-password">收信密码 / 授权码</label>
+                <input id="setting-mail-inbox-password" name="mail_inbox_password" type="password" value="" maxlength="500" placeholder="<?= $settings['mail_inbox_password_set'] ? '已保存，留空保持不变' : '邮箱密码或授权码' ?>" autocomplete="new-password">
+                <small class="form-help"><?= $settings['mail_inbox_password_set'] ? '已保存密码，留空不会覆盖。' : '保存后不会回显密码。' ?></small>
+            </div>
+        </div>
+        <div class="mail-test-row">
+            <span>使用已保存配置测试连接：</span>
+            <button class="admin-button admin-button-ghost admin-button-small" type="submit" form="mail-connection-form" name="mail_test_protocol" value="pop3">测试 POP3</button>
+            <button class="admin-button admin-button-ghost admin-button-small" type="submit" form="mail-connection-form" name="mail_test_protocol" value="imap">测试 IMAP</button>
+        </div>
+    </div>
+
+    <div class="mail-settings-block">
+        <div class="mail-settings-title">回复邮件内容</div>
+        <div class="mail-settings-grid">
+            <div class="form-field form-field-wide">
+                <label for="setting-mail-reply-subject">邮件主题</label>
+                <input id="setting-mail-reply-subject" name="mail_reply_subject" type="text" value="<?= e($settings['mail_reply_subject']) ?>" maxlength="200">
+            </div>
+            <div class="form-field form-field-wide">
+                <label for="setting-mail-reply-body">邮件 HTML 模板</label>
+                <textarea id="setting-mail-reply-body" name="mail_reply_body" rows="12" maxlength="16000" spellcheck="false" class="mail-template-editor"><?= e($settings['mail_reply_body']) ?></textarea>
+                <small class="form-help">可用占位符：<code>{site_title}</code>、<code>{site_url}</code>、<code>{comment_author}</code>、<code>{comment_content}</code>、<code>{comment_status}</code>、<code>{post_title}</code>、<code>{post_url}</code>、<code>{year}</code>。支持 HTML 与内联 CSS，保存后立即生效。</small>
+            </div>
+        </div>
+    </div>
+</section>

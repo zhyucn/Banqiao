@@ -38,6 +38,7 @@ $router->get('/archive/{year}/{month}', [FrontController::class, 'archiveLegacy'
 $router->get('/archive/{year}/{month}/page/{page}', [FrontController::class, 'archiveLegacy']);
 $router->get('/search', [FrontController::class, 'search']);
 $router->get('/feed', [FrontController::class, 'feed']);
+$router->get('/sitemap.xml', [FrontController::class, 'sitemap']);
 $router->get('/links', [FriendLinkController::class, 'index']);
 $router->post('/links/apply', [FriendLinkController::class, 'apply']);
 $router->post('/post/{slug}/comment', [CommentController::class, 'store']);
@@ -77,6 +78,7 @@ $router->get('/admin/settings', [SettingAdminController::class, 'edit']);
 $router->post('/admin/settings', [SettingAdminController::class, 'update']);
 $router->get('/admin/settings/features', [SettingAdminController::class, 'features']);
 $router->post('/admin/settings/features', [SettingAdminController::class, 'updateFeatures']);
+$router->post('/admin/settings/features/mail/test', [SettingAdminController::class, 'testMailConnection']);
 $router->get('/admin/settings/features/links', [FriendLinkAdminController::class, 'index']);
 $router->post('/admin/settings/features/links/add', [FriendLinkAdminController::class, 'add']);
 $router->post('/admin/settings/features/links/check-all', [FriendLinkAdminController::class, 'checkAll']);

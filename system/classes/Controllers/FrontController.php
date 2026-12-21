@@ -7,6 +7,7 @@ namespace Banqiao\System\Controllers;
 use Banqiao\System\CommentRepository;
 use Banqiao\System\HtmlSanitizer;
 use Banqiao\System\PostRepository;
+use Banqiao\System\Sitemap;
 use Banqiao\System\TermRepository;
 use Banqiao\System\View;
 
@@ -315,6 +316,17 @@ final class FrontController
         $xml .= "</channel>\n</rss>\n";
 
         return $xml;
+    }
+
+    public function sitemap(): string
+    {
+        if (setting('sitemap_enabled', '0') !== '1') {
+            abort(404);
+        }
+        header('Content-Type: application/xml; charset=UTF-8');
+        header('Cache-Control: public, max-age=3600');
+
+        return Sitemap::build();
     }
 
     private function perPage(): int

@@ -135,6 +135,19 @@ if ($pinScopeConstraint !== false && (int) $pinScopeConstraint->fetchColumn() ==
     echo "已添加 posts.pin_scope 约束。\n";
 }
 
+$commentReplyColumns = [
+    'notify_reply' => "ALTER TABLE comments ADD COLUMN notify_reply TINYINT(1) NOT NULL DEFAULT 0 AFTER author_email",
+    'email_reply_sent_at' => "ALTER TABLE comments ADD COLUMN email_reply_sent_at DATETIME NULL AFTER notify_reply",
+    'email_reply_error' => "ALTER TABLE comments ADD COLUMN email_reply_error VARCHAR(255) NOT NULL DEFAULT '' AFTER email_reply_sent_at",
+];
+foreach ($commentReplyColumns as $commentReplyColumn => $commentReplySql) {
+    $commentReplyExists = $pdo->query("SHOW COLUMNS FROM comments LIKE '" . $commentReplyColumn . "'")->fetch();
+    if ($commentReplyExists === false) {
+        $pdo->exec($commentReplySql);
+        echo "已添加 comments." . $commentReplyColumn . " 邮件回复字段。\n";
+    }
+}
+
 $legacyPosts = (int) $pdo->query("SELECT COUNT(*) FROM posts WHERE slug NOT REGEXP '^post-[0-9]+$'")->fetchColumn();
 if ($legacyPosts > 0) {
     $postIds = $pdo->query('SELECT id FROM posts ORDER BY id ASC')->fetchAll(PDO::FETCH_COLUMN);

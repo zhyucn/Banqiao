@@ -20,7 +20,8 @@ foreach ($footerDefaults as $footerKey => $footerDefault) {
         str_replace(array_keys($footerTokens), array_values($footerTokens), setting($footerKey, $footerDefault))
     );
 }
-$hasFooter = implode('', $footerSegments) !== '';
+$showSitemapLink = setting('sitemap_enabled', '0') === '1';
+$hasFooter = implode('', $footerSegments) !== '' || $showSitemapLink;
 ?>
         </main>
     </div>
@@ -29,7 +30,7 @@ $hasFooter = implode('', $footerSegments) !== '';
         <footer class="site-footer glass-panel">
             <p class="footer-segment footer-segment-left"><?= footer_html($footerSegments['footer_left']) ?></p>
             <p class="footer-segment footer-segment-middle"><?= footer_html($footerSegments['footer_middle']) ?></p>
-            <p class="footer-segment footer-segment-right"><?= footer_html($footerSegments['footer_right']) ?></p>
+            <p class="footer-segment footer-segment-right"><?= footer_html($footerSegments['footer_right']) ?><?php if ($showSitemapLink) : ?><?= $footerSegments['footer_right'] !== '' ? ' · ' : '' ?><a class="footer-sitemap" href="<?= e(url('/sitemap.xml')) ?>" rel="sitemap" type="application/xml">Sitemap</a><?php endif; ?></p>
         </footer>
     <?php endif; ?>
 </div>

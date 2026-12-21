@@ -6,12 +6,15 @@ namespace Banqiao\Users\Controllers;
 
 use Throwable;
 use Banqiao\System\Appearance;
+use Banqiao\System\CommentMailer;
 use Banqiao\System\CommentSafety;
 use Banqiao\System\Controllers\AdminBaseController;
 use Banqiao\System\Csrf;
 use Banqiao\System\FriendLinkRepository;
 use Banqiao\System\FriendLinkService;
 use Banqiao\System\HttpException;
+use Banqiao\System\MailboxClient;
+use Banqiao\System\Mailer;
 use Banqiao\System\PseudoStatic;
 use Banqiao\System\SettingRepository;
 use Banqiao\System\SidebarCards;
@@ -45,6 +48,7 @@ final class SettingAdminController extends AdminBaseController
         'seo_canonical',
         'seo_open_graph',
         'seo_index',
+        'sitemap_enabled',
         'pseudo_static_style',
         'pseudo_static_server',
         'pseudo_static_post_pattern',
@@ -66,6 +70,22 @@ final class SettingAdminController extends AdminBaseController
         'comment_blocked_keywords',
         'comment_gray_keywords',
         'comment_gray_threshold',
+        'mail_reply_enabled',
+        'mail_reply_subject',
+        'mail_reply_body',
+        'mail_from_email',
+        'mail_from_name',
+        'mail_smtp_host',
+        'mail_smtp_port',
+        'mail_smtp_encryption',
+        'mail_smtp_username',
+        'mail_smtp_password',
+        'mail_inbox_protocol',
+        'mail_inbox_host',
+        'mail_inbox_port',
+        'mail_inbox_encryption',
+        'mail_inbox_username',
+        'mail_inbox_password',
     ];
 
     private const STYLE_KEYS = [
@@ -174,6 +194,10 @@ final class SettingAdminController extends AdminBaseController
     {
         $settings = $this->currentSettings(self::FEATURE_KEYS);
         $settings['gravatar_source_mode'] = self::gravatarSourceMode($settings['gravatar_sources']);
+        $settings['mail_smtp_password_set'] = setting('mail_smtp_password', '') !== '';
+        $settings['mail_inbox_password_set'] = setting('mail_inbox_password', '') !== '';
+        $settings['mail_smtp_password'] = '';
+        $settings['mail_inbox_password'] = '';
 
         return $this->renderGroup('settings-features', '功能', $settings, [], 200);
     }
@@ -182,6 +206,14 @@ final class SettingAdminController extends AdminBaseController
     {
         Csrf::requireValid();
         $input = $this->collect(self::FEATURE_KEYS);
+        $smtpPasswordInput = post_str('mail_smtp_password');
+        $inboxPasswordInput = post_str('mail_inbox_password');
+        $input['mail_smtp_password'] = $smtpPasswordInput === ''
+            ? setting('mail_smtp_password', '')
+            : $smtpPasswordInput;
+        $input['mail_inbox_password'] = $inboxPasswordInput === ''
+            ? setting('mail_inbox_password', '')
+            : $inboxPasswordInput;
         $gravatarMode = post_str('gravatar_source_mode');
         if (!in_array($gravatarMode, ['official', 'cravatar', 'custom'], true)) {
             $gravatarMode = self::gravatarSourceMode($input['gravatar_sources']);
@@ -221,6 +253,34 @@ final class SettingAdminController extends AdminBaseController
         $input['comment_blocked_keywords'] = CommentSafety::normalizeKeywords($input['comment_blocked_keywords']);
         $input['comment_gray_keywords'] = CommentSafety::normalizeGrayKeywords($input['comment_gray_keywords']);
         $input['comment_gray_threshold'] = trim($input['comment_gray_threshold']);
+        $input['mail_reply_subject'] = trim((string) preg_replace('/[\r\n]+/', ' ', $input['mail_reply_subject']));
+        $input['mail_reply_body'] = trim(str_replace(["\r\n", "\r"], "\n", $input['mail_reply_body']));
+        $input['mail_from_name'] = trim((string) preg_replace('/\s+/u', ' ', $input['mail_from_name']));
+        foreach (
+            [
+                'mail_from_email',
+                'mail_smtp_host',
+                'mail_smtp_port',
+                'mail_smtp_encryption',
+                'mail_smtp_username',
+                'mail_inbox_protocol',
+                'mail_inbox_host',
+                'mail_inbox_port',
+                'mail_inbox_encryption',
+                'mail_inbox_username',
+            ] as $mailTextKey
+        ) {
+            $input[$mailTextKey] = trim($input[$mailTextKey]);
+        }
+        if (!in_array($input['mail_smtp_encryption'], ['ssl', 'tls', 'none'], true)) {
+            $input['mail_smtp_encryption'] = 'ssl';
+        }
+        if (!in_array($input['mail_inbox_encryption'], ['ssl', 'tls', 'none'], true)) {
+            $input['mail_inbox_encryption'] = 'ssl';
+        }
+        if (!in_array($input['mail_inbox_protocol'], ['none', 'pop3', 'imap'], true)) {
+            $input['mail_inbox_protocol'] = 'none';
+        }
         $flagKeys = [
             'seo_auto_description',
             'seo_auto_keywords',
@@ -230,6 +290,8 @@ final class SettingAdminController extends AdminBaseController
             'links_auto_review',
             'links_auto_recheck',
             'comment_safety_enabled',
+            'sitemap_enabled',
+            'mail_reply_enabled',
         ];
         foreach ($flagKeys as $flagKey) {
             $input[$flagKey] = $input[$flagKey] === '1' ? '1' : '0';
@@ -274,11 +336,73 @@ final class SettingAdminController extends AdminBaseController
             'links_empty_text' => [0, 200, '空列表提示'],
             'comment_blocked_keywords' => [0, 10000, '评论屏蔽关键词'],
             'comment_gray_keywords' => [0, 10000, '灰度屏蔽关键词'],
+            'mail_reply_subject' => [0, 200, '回复邮件主题'],
+            'mail_reply_body' => [0, 16000, '回复邮件正文'],
+            'mail_from_name' => [0, 80, '发件人名称'],
+            'mail_smtp_username' => [0, 190, 'SMTP 用户名'],
+            'mail_inbox_username' => [0, 190, '收信用户名'],
         ];
         foreach ($limits as $key => [$min, $max, $label]) {
             $length = mb_strlen($input[$key]);
             if ($length < $min || $length > $max) {
                 $errors[] = sprintf('%s不能超过 %d 个字符。', $label, $max);
+            }
+        }
+        $validMailHost = static function (string $host): bool {
+            if ($host === '' || mb_strlen($host) > 255) {
+                return false;
+            }
+            if (filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) !== false) {
+                return true;
+            }
+
+            return preg_match(
+                '/^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/',
+                $host
+            ) === 1;
+        };
+        foreach (['mail_smtp_port' => 'SMTP 端口', 'mail_inbox_port' => '收信端口'] as $portKey => $portLabel) {
+            $portValue = filter_var($input[$portKey], FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1, 'max_range' => 65535],
+            ]);
+            if ($portValue === false) {
+                $errors[] = $portLabel . '需为 1–65535 的整数。';
+            } else {
+                $input[$portKey] = (string) $portValue;
+            }
+        }
+        foreach (['mail_smtp_host' => 'SMTP 服务器', 'mail_inbox_host' => '收信服务器'] as $hostKey => $hostLabel) {
+            if ($input[$hostKey] !== '' && !$validMailHost($input[$hostKey])) {
+                $errors[] = $hostLabel . '格式不正确。';
+            }
+        }
+        if (
+            $input['mail_from_email'] !== ''
+            && (filter_var($input['mail_from_email'], FILTER_VALIDATE_EMAIL) === false
+                || mb_strlen($input['mail_from_email']) > 190)
+        ) {
+            $errors[] = '发件人邮箱格式不正确。';
+        }
+        if ($input['mail_reply_enabled'] === '1') {
+            if ($input['mail_smtp_host'] === '') {
+                $errors[] = '启用评论自动邮件回复前请填写 SMTP 服务器。';
+            }
+            if ($input['mail_from_email'] === '') {
+                $errors[] = '启用评论自动邮件回复前请填写发件人邮箱。';
+            }
+            if ($input['mail_reply_subject'] === '') {
+                $errors[] = '启用评论自动邮件回复前请填写回复邮件主题。';
+            }
+            if ($input['mail_reply_body'] === '') {
+                $errors[] = '启用评论自动邮件回复前请填写回复邮件正文模板。';
+            }
+        }
+        if ($input['mail_inbox_protocol'] !== 'none') {
+            if ($input['mail_inbox_host'] === '') {
+                $errors[] = '选择 POP3/IMAP 收信协议后请填写收信服务器。';
+            }
+            if ($input['mail_inbox_username'] === '') {
+                $errors[] = '选择 POP3/IMAP 收信协议后请填写收信用户名。';
             }
         }
         if ($gravatarMode === 'official') {
@@ -336,6 +460,10 @@ final class SettingAdminController extends AdminBaseController
         }
         if ($errors !== []) {
             $input['gravatar_source_mode'] = $gravatarMode;
+            $input['mail_smtp_password'] = '';
+            $input['mail_inbox_password'] = '';
+            $input['mail_smtp_password_set'] = setting('mail_smtp_password', '') !== '';
+            $input['mail_inbox_password_set'] = setting('mail_inbox_password', '') !== '';
             return $this->renderGroup('settings-features', '功能', $input, $errors, 422);
         }
 
@@ -367,6 +495,28 @@ final class SettingAdminController extends AdminBaseController
             flash('success', '功能设置已保存。');
         }
         redirect($this->tabbedPath('/admin/settings/features', ['seo', 'avatar', 'links', 'comments']));
+    }
+
+    public function testMailConnection(): string
+    {
+        Csrf::requireValid();
+        $protocol = post_str('mail_test_protocol');
+        if ($protocol === 'smtp') {
+            $label = 'SMTP';
+            $result = Mailer::testConnection(CommentMailer::smtpConfig());
+        } elseif ($protocol === 'pop3' || $protocol === 'imap') {
+            $label = strtoupper($protocol);
+            $result = MailboxClient::test($protocol, CommentMailer::inboxConfig());
+        } else {
+            flash('error', '未知的邮件连接测试协议。');
+            redirect('/admin/settings/features?tab=comments');
+        }
+        if (($result['ok'] ?? false) === true) {
+            flash('success', $label . ' 邮件连接测试成功。');
+        } else {
+            flash('error', $label . ' 邮件连接测试失败：' . (string) ($result['error'] ?? '未知错误'));
+        }
+        redirect('/admin/settings/features?tab=comments');
     }
 
     public function style(): string
@@ -535,7 +685,12 @@ final class SettingAdminController extends AdminBaseController
      */
     private function currentSettings(array $keys): array
     {
-        $defaults = array_merge(Appearance::DEFAULTS, self::FOOTER_DEFAULTS, FriendLinkService::PAGE_DEFAULTS, [
+        $defaults = array_merge(
+            Appearance::DEFAULTS,
+            self::FOOTER_DEFAULTS,
+            FriendLinkService::PAGE_DEFAULTS,
+            CommentMailer::DEFAULTS,
+            [
             'posts_per_page' => '6',
             'comment_moderation' => '1',
             'avatar_shape' => 'circle',
@@ -545,6 +700,7 @@ final class SettingAdminController extends AdminBaseController
             'seo_canonical' => '1',
             'seo_open_graph' => '1',
             'seo_index' => '1',
+            'sitemap_enabled' => '0',
             'pseudo_static_style' => 'default',
             'pseudo_static_server' => 'apache',
             'pseudo_static_post_pattern' => '',
@@ -558,7 +714,8 @@ final class SettingAdminController extends AdminBaseController
             'comment_gray_threshold' => '3',
             'calendar_style' => 'month',
             'tag_style' => 'colorful',
-        ]);
+            ]
+        );
         $settings = [];
         foreach ($keys as $key) {
             $settings[$key] = setting($key, $defaults[$key] ?? '');

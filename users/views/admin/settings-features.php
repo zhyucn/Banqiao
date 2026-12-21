@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 站点设置 → 功能：SEO、Gravatar 头像源、友情链接与评论安全。
+ * 站点设置 → 功能：SEO/Sitemap、Gravatar 头像源、友情链接与评论安全/邮件。
  *
  * @var array<string, string> $settings
  * @var list<string> $errors
@@ -47,7 +47,7 @@ $featureTabs = [
     'seo' => ['label' => 'SEO 与伪静态设置', 'panel' => 'features-seo-layout'],
     'avatar' => ['label' => 'Gravatar 头像源', 'panel' => 'settings-gravatar'],
     'links' => ['label' => '友情链接', 'panel' => 'settings-friend-links'],
-    'comments' => ['label' => '评论安全', 'panel' => 'settings-comment-safety'],
+    'comments' => ['label' => '评论安全与邮件', 'panel' => 'settings-comment-safety'],
 ];
 $pseudoStaticServer = $settings['pseudo_static_server'] ?? 'apache';
 if (!in_array($pseudoStaticServer, ['apache', 'iis', 'nginx', 'lighttpd'], true)) {
@@ -186,6 +186,16 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
                                 <small>关闭后默认输出 noindex, nofollow。</small>
                             </label>
                         </div>
+                    </div>
+                    <div class="form-field form-field-wide sitemap-setting">
+                        <div class="form-check feature-check">
+                            <input id="setting-sitemap-enabled" name="sitemap_enabled" type="checkbox" value="1"<?= $settings['sitemap_enabled'] === '1' ? ' checked' : '' ?>>
+                            <label for="setting-sitemap-enabled">
+                                <strong>启用 Sitemap</strong>
+                                <small>自动生成标准 XML Sitemap，包含首页、已发布文章、分类、标签与归档；开启后在页脚最后显示 Sitemap 链接。</small>
+                            </label>
+                        </div>
+                        <p class="settings-inline-preview">Sitemap 地址：<code>/sitemap.xml</code><?php if ($settings['sitemap_enabled'] === '1') : ?> · <a href="<?= e(url('/sitemap.xml')) ?>" target="_blank" rel="noopener">打开 Sitemap</a><?php endif; ?></p>
                     </div>
                 </div>
             </section>
@@ -394,7 +404,8 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
             <?php require __DIR__ . '/links.php'; ?>
             </section>
 
-            <section class="admin-card feature-card" id="settings-comment-safety" role="tabpanel" aria-labelledby="feature-tab-comments" data-tab-panel="comments"<?= $activeTab === 'comments' ? '' : ' hidden' ?>>
+            <div class="features-seo-layout comment-mail-layout" id="settings-comment-safety" role="tabpanel" aria-labelledby="feature-tab-comments" data-tab-panel="comments"<?= $activeTab === 'comments' ? '' : ' hidden' ?>>
+            <section class="admin-card feature-card" aria-labelledby="settings-comment-safety-title">
                 <header class="admin-card-head admin-card-head-compact">
                     <div>
                         <p class="admin-eyebrow">Comments</p>
@@ -429,6 +440,8 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
                     </div>
                 </div>
             </section>
+            <?php require __DIR__ . '/settings-mail.php'; ?>
+            </div>
         </div>
 
         <div class="settings-submit-row">
@@ -448,6 +461,10 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
                 </div>
             <?php endif; ?>
         </div>
+    </form>
+    <form id="mail-connection-form" method="post" action="<?= e(url('/admin/settings/features/mail/test')) ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="active_tab" value="comments">
     </form>
     <form id="friend-link-add-form" class="admin-link-add-form" method="post" action="<?= e(url('/admin/settings/features/links/add')) ?>">
         <?= csrf_field() ?>

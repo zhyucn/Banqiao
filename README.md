@@ -29,10 +29,10 @@ Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个�
 - **文章**：草稿/发布/定时发送、全局/分类置顶、可自由修改文章日期与时间（自定义日历和时间弹层）、分类、标签与常用标签快捷选择、摘要、评论开关、浏览量、上下篇、相关文章、按月归档、RSS 2.0。
 - **编辑器**：离线版 Tiptap 3.35.3（`window.BanqiaoTiptap`，基于 `@tiptap/core`、StarterKit 与 `@tiptap/extension-table`），支持标题、字体字号、行距、颜色、对齐、列表、引用、代码、链接、上下标、清除格式、表格、表情、全屏和本地图片上传；JavaScript 不可用时回退到原生 `textarea`。
 - **前台**：磨砂玻璃主题、可切换 Logo/标题、作者卡片、分类/随机彩色标签/日历或年度热力图/最新留言侧栏、友情链接页、搜索、登录和错误页。
-- **评论**：访客评论、回复、待审核/通过/垃圾状态、蜜罐、频率限制、可配置的登录/评论图形验证码、绝对屏蔽词与灰度屏蔽词/正则。
+- **评论**：访客评论、回复、待审核/通过/垃圾状态、蜜罐、频率限制、可配置的登录/评论图形验证码、绝对屏蔽词与灰度屏蔽词/正则；可选评论自动邮件回复，支持访客勾选接收、SMTP 发信及 POP3/IMAP 收信连接测试。
 - **友情链接**：公开申请、手动添加、审核/拒绝、拖拽排序、定时复查、远程回链检测；检测时固定 DNS 结果并验证 TLS 证书。
 - **外观**：站点 Logo/背景、颜色、卡片透明度、模糊、圆角、侧栏卡片顺序、月历/热力图切换；后台提供实时预览。
-- **SEO 与伪静态**：文章 URL 模板、canonical、Open Graph、robots、自动描述/关键词；Apache/IIS/Nginx 规则预览和写入。
+- **SEO 与伪静态**：文章 URL 模板、canonical、Open Graph、robots、自动描述/关键词、可启用的标准 XML Sitemap；Apache/IIS/Nginx 规则预览和写入。
 - **安全默认值**：PDO 预处理、CSRF、会话轮换、登录限流与锁定、Argon2id/bcrypt 密码、服务端 HTML 白名单清洗、上传图片重编码、安全响应头。
 - **安装**：浏览器安装向导、环境检测、建表、管理员创建、可选示例数据、安装锁与 `system/config.php` 生成。
 
@@ -103,7 +103,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 | `index.php`、`router.php` | HTTP 入口与 PHP 内置服务器开发路由。 |
 | `system/bootstrap.php` | 定义常量、加载助手函数和自动加载器、加载配置、启动会话、初始化数据库与错误处理。 |
 | `system/helpers.php` | 全局辅助函数（URL、转义、设置、输入、响应、日志、日期、分页等）。 |
-| `system/routes.php` | 注册 58 条 GET/POST 路由。 |
+| `system/routes.php` | 注册 60 条 GET/POST 路由。 |
 | `system/classes/` | 核心服务、Repository、安全组件、渲染器与基础控制器。 |
 | `system/classes/Controllers/` | 前台、认证、验证码、评论、友情链接控制器。 |
 | `system/themes/glass/` | 前台原生 PHP 模板与组件。 |
@@ -135,6 +135,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 
 - 普通页面：`text/html; charset=UTF-8`，由 `View::render()` / `View::admin()` 输出。
 - RSS：`GET /feed` 返回 `application/rss+xml; charset=UTF-8`。
+- Sitemap：启用后 `GET /sitemap.xml` 返回 `application/xml; charset=UTF-8` 的标准 `urlset` 文档。
 - 验证码：`GET /captcha/{scope}` 返回 `image/png`，带 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`。
 - 上传：`POST /admin/upload` 返回 JSON（成功含 `ok`、`url`、`path`、`filename`）。
 - 其余后台表单 POST 成功/失败通常返回 303 重定向并写入一次性 flash；表单校验错误可返回 422 的 HTML 页面。
@@ -143,7 +144,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 
 ### 5.1 纯净安装包文件树
 
-以下是纯净安装包中的全部 **112** 个文件（包括本 README 和 `CHANGELOG.md`）。每行 `#` 后是该文件的职责。
+以下是纯净安装包中的全部 **117** 个文件（包括本 README 和 `CHANGELOG.md`）。每行 `#` 后是该文件的职责。
 
 ```text
 Banqiao/
@@ -159,7 +160,7 @@ Banqiao/
 │   └── style.css  # 安装向导专用样式。
 ├── scripts/  # CLI 维护脚本
 │   ├── .htaccess  # 禁止通过 Web 访问 scripts 目录。
-│   ├── migrate.php  # 幂等 CLI 数据库迁移：补充历史表、字段（含文章置顶范围）并重编顺序文章地址。
+│   ├── migrate.php  # 幂等 CLI 数据库迁移：补充历史表、文章置顶范围与评论邮件回复字段，并重编顺序文章地址。
 │   └── recheck-links.php  # CLI 友情链接检测入口：仅执行到期的定时复查，可配合系统计划任务。
 ├── storage/  # 不可公开的运行时目录
 │   ├── logs/  # 应用/安装/PHP 错误日志
@@ -182,14 +183,15 @@ Banqiao/
 │   │   │   ├── AdminBaseController.php  # 后台控制器基类：requireAdmin 鉴权并把 adminUser 注入模板。
 │   │   │   ├── AuthController.php  # 登录页、登录提交（限流/验证码/地区限制）与注销。
 │   │   │   ├── CaptchaController.php  # 输出 image/png 会话验证码并禁止缓存。
-│   │   │   ├── CommentController.php  # 访客评论/回复：CSRF、蜜罐、限流、验证码、审核状态入库。
+│   │   │   ├── CommentController.php  # 访客评论/回复：CSRF、蜜罐、限流、验证码、审核状态、邮件回复选择与自动发信。
 │   │   │   ├── FriendLinkController.php  # 前台友情链接页与公开申请提交。
-│   │   │   └── FrontController.php  # 前台页面控制器：首页、文章、分类、标签、归档、搜索、RSS。
+│   │   │   └── FrontController.php  # 前台页面控制器：首页、文章、分类、标签、归档、搜索、RSS 与 Sitemap。
 │   │   ├── Appearance.php  # 外观设置值：Logo、背景图、配色、玻璃卡片与安全 CSS。
 │   │   ├── Auth.php  # 登录态、角色校验、密码哈希与登录失败键。
 │   │   ├── Captcha.php  # 会话图形验证码：按 login/comment 分别生成、校验、渲染 PNG。
 │   │   ├── Client.php  # 访客 IP：只信任 REMOTE_ADDR，并提供 HMAC 后的 IP 标识。
-│   │   ├── CommentRepository.php  # comments 表的查询、分页、状态变更、删除与计数。
+│   │   ├── CommentMailer.php  # 评论自动回复邮件：模板占位符渲染、SMTP 发送与结果记录。
+│   │   ├── CommentRepository.php  # comments 表的查询、分页、状态变更、邮件回复状态、删除与计数。
 │   │   ├── CommentSafety.php  # 评论安全检查：绝对/灰度屏蔽词、正则、异常 Unicode 与控制字符。
 │   │   ├── Csrf.php  # 会话绑定的 CSRF 令牌生成、轮换与校验。
 │   │   ├── Database.php  # PDO 连接工厂与全局连接容器；初始化时设置时区与严格 sql_mode。
@@ -199,6 +201,8 @@ Banqiao/
 │   │   ├── HttpException.php  # 带 HTTP 状态码的预期异常（业务错误、403/404/419 等）。
 │   │   ├── IpRegion.php  # 后台 IP 地区查询与关键词授权；公网查询缓存 24 小时。
 │   │   ├── LoginThrottle.php  # 登录失败锁定：连续失败 5 次锁定 15 分钟。
+│   │   ├── Mailer.php  # 纯 Socket 轻量 SMTP 客户端：SSL/STARTTLS、AUTH PLAIN/LOGIN、邮件组装与连接测试。
+│   │   ├── MailboxClient.php  # 纯 Socket POP3/IMAP 收信连接测试，不依赖 imap 扩展。
 │   │   ├── PostRepository.php  # posts 表：文章查询、分页、增删改、浏览量、相邻/相关文章、归档和日历统计。
 │   │   ├── PseudoStatic.php  # 文章自定义 URL 模板：校验、路径匹配、URL 生成、服务器规则预览与写入。
 │   │   ├── RateLimiter.php  # 基于数据库的固定时间窗口原子计数限流器。
@@ -207,6 +211,7 @@ Banqiao/
 │   │   ├── Session.php  # 安全会话：HttpOnly、SameSite=Lax、HTTPS Secure、严格模式、空闲超时与 ID 轮换。
 │   │   ├── SettingRepository.php  # settings 键值表读写；事务式 updateMany。
 │   │   ├── SidebarCards.php  # 侧栏卡片注册表与排序规范化。
+│   │   ├── Sitemap.php  # 标准 XML Sitemap 生成：首页、已发布文章、分类、标签与归档。
 │   │   ├── Slug.php  # slug 合法性、生成和唯一性处理。
 │   │   ├── TermRepository.php  # categories/tags/post_tags 的分类标签读写和关联。
 │   │   ├── Uploader.php  # 上传图片校验：大小、真实 MIME、像素限制后使用 GD 重编码为随机文件名。
@@ -219,10 +224,10 @@ Banqiao/
 │   │       ├── calendar-heatmap.php  # 侧栏年度文章热力图卡片（calendar_style=heatmap）。
 │   │       ├── calendar.php  # 侧栏月历卡片；?cal=YYYY-MM 可切换月份。
 │   │       ├── classify.php  # 前台分类导航/归档筛选区域。
-│   │       ├── comment.php  # 评论列表、回复目标、评论表单与验证码。
+│   │       ├── comment.php  # 评论列表、回复目标、评论表单、验证码与邮件回复选择。
 │   │       ├── error.php  # HTTP 错误页。
-│   │       ├── footer.php  # 三栏页脚；替换 {version}/{year} 并按换行渲染。
-│   │       ├── header.php  # 页面框架、SEO/OG/Canonical、搜索、侧栏作者卡片和侧栏卡片装配。
+│   │       ├── footer.php  # 三栏页脚；替换 {version}/{year}，启用 Sitemap 时在最后追加链接。
+│   │       ├── header.php  # 页面框架、SEO/OG/Canonical、Sitemap 发现链接、搜索与侧栏卡片装配。
 │   │       ├── latest-comments.php  # 最新审核通过的顶级留言侧栏卡片。
 │   │       ├── links.php  # 友情链接展示与申请表单。
 │   │       ├── listing.php  # 首页/分类/标签/搜索/月归档共用的列表布局与分页。
@@ -235,7 +240,7 @@ Banqiao/
 │   ├── bootstrap.php  # 引导：路径/版本常量、自动加载、配置、时区、错误处理、会话与数据库初始化。
 │   ├── config.example.php  # 配置样例（app/db/site）；安装器据此生成 system/config.php。
 │   ├── helpers.php  # 全局辅助函数：转义、URL、设置、输入、响应、日志、日期、摘要和分页等。
-│   └── routes.php  # 返回 Router 实例并注册前台、登录与后台的全部 58 条路由。
+│   └── routes.php  # 返回 Router 实例并注册前台、登录与后台的全部 60 条路由。
 ├── users/  # 后台用户侧代码与资源
 │   ├── assets/  # 后台静态资源
 │   │   ├── css/  # 后台样式
@@ -258,7 +263,7 @@ Banqiao/
 │   │   ├── FriendLinkAdminController.php  # 后台手动添加、审核、拒绝、删除、复查与全量检测。
 │   │   ├── PostAdminController.php  # 后台文章列表、新建、编辑、删除与发布选项。
 │   │   ├── SecurityAdminController.php  # 安全中心：登录/评论验证码、后台 IP 地区限制、调试模式、修改密码。
-│   │   ├── SettingAdminController.php  # 站点基础设置、功能（SEO/伪静态/Gravatar/友链/评论安全）和样式设置。
+│   │   ├── SettingAdminController.php  # 站点基础设置、功能（SEO/伪静态/Sitemap/Gravatar/友链/评论安全与邮件）和样式设置。
 │   │   ├── TermAdminController.php  # 后台分类与标签的增删改和排序。
 │   │   └── UploadController.php  # 管理员图片上传 JSON API：CSRF、同源、限流、GD 重编码。
 │   ├── views/  # 后台视图
@@ -271,7 +276,8 @@ Banqiao/
 │   │       ├── post-form.php  # 文章新建/编辑表单：标题、正文编辑器、文章日期、分类、常用标签、状态和上传 URL。
 │   │       ├── posts.php  # 后台文章列表：状态/搜索筛选、分页和操作。
 │   │       ├── security.php  # 安全中心视图：验证码、IP 地区限制、调试模式与修改密码。
-│   │       ├── settings-features.php  # 功能设置：SEO/伪静态、Gravatar 源、友情链接与评论安全。
+│   │       ├── settings-features.php  # 功能设置：SEO/伪静态/Sitemap、Gravatar 源、友情链接与评论安全邮件布局。
+│   │       ├── settings-mail.php  # 自动回复邮件卡片：SMTP、POP3/IMAP、连接测试与可编辑 HTML 模板。
 │   │       ├── settings-style.php  # 样式设置：日历与标签样式、Logo/背景、配色、玻璃效果与实时预览。
 │   │       ├── settings.php  # 站点设置：站点信息、作者资料、显示互动和页脚。
 │   │       └── tags.php  # 后台标签列表与标签编辑表单。
@@ -441,7 +447,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 
 ## 7. 页面路由
 
-路由表定义于 `system/routes.php`，共 **58** 条。处理器列省略命名空间：`FrontController` 等属于 `Banqiao\System\Controllers`，后台控制器属于 `Banqiao\Users\Controllers`。除特别说明外，GET 页面返回 HTML；后台页面在未登录时会被 `Auth::requireAdmin()` 重定向到 `/login`。
+路由表定义于 `system/routes.php`，共 **60** 条。处理器列省略命名空间：`FrontController` 等属于 `Banqiao\System\Controllers`，后台控制器属于 `Banqiao\Users\Controllers`。除特别说明外，GET 页面返回 HTML；后台页面在未登录时会被 `Auth::requireAdmin()` 重定向到 `/login`。
 
 | 方法 | 路径 | 处理器 | 作用 |
 | --- | --- | --- | --- |
@@ -459,6 +465,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | GET | `/archive/{year}/{month}/page/{page}` | `FrontController::archiveLegacy` | 旧版月归档分页地址，301 重定向。 |
 | GET | `/search` | `FrontController::search` | 站内搜索；查询参数 `q`（最多 80 字）与 `page`。 |
 | GET | `/feed` | `FrontController::feed` | RSS 2.0，最近 20 篇已发布文章。 |
+| GET | `/sitemap.xml` | `FrontController::sitemap` | 启用后输出标准 XML Sitemap（`application/xml`）；未启用返回 404。 |
 | GET | `/links` | `FriendLinkController::index` | 友情链接展示与申请页。 |
 | POST | `/links/apply` | `FriendLinkController::apply` | 提交友情链接申请。 |
 | POST | `/post/{slug}/comment` | `CommentController::store` | 提交评论或回复。 |
@@ -489,7 +496,8 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | GET | `/admin/settings` | `SettingAdminController::edit` | 站点基础设置。 |
 | POST | `/admin/settings` | `SettingAdminController::update` | 保存基础设置与账号邮箱。 |
 | GET | `/admin/settings/features` | `SettingAdminController::features` | 功能设置；`tab=seo`、`avatar`、`links`、`comments` 可直达分组。 |
-| POST | `/admin/settings/features` | `SettingAdminController::updateFeatures` | 保存 SEO、伪静态、Gravatar、友链、评论安全设置；可选写入服务器规则。 |
+| POST | `/admin/settings/features` | `SettingAdminController::updateFeatures` | 保存 SEO、Sitemap、伪静态、Gravatar、友链、评论安全与邮件回复设置；可选写入服务器规则。 |
+| POST | `/admin/settings/features/mail/test` | `SettingAdminController::testMailConnection` | 使用已保存配置测试 SMTP、POP3 或 IMAP 邮件连接。 |
 | GET | `/admin/settings/features/links` | `FriendLinkAdminController::index` | 重定向到 `/admin/settings/features?tab=links#friend-links-manage`。 |
 | POST | `/admin/settings/features/links/add` | `FriendLinkAdminController::add` | 手动添加已通过友链。 |
 | POST | `/admin/settings/features/links/check-all` | `FriendLinkAdminController::checkAll` | 立即检测全部适用友链。 |
@@ -797,7 +805,7 @@ try {
 | `tags` | 文章标签 | `name`、`slug` 均唯一。 |
 | `posts` | 文章 | `user_id` → users，`category_id` → categories（删除分类时置空）；`slug` 唯一；`status` 为 `draft`/`published`；`allow_comments`、`pin_scope`、`views`、`published_at`。 |
 | `post_tags` | 文章-标签多对多 | 联合主键 `(post_id, tag_id)`；两端删除均级联。 |
-| `comments` | 评论/回复 | `post_id` → posts（级联）、`user_id` → users（置空）、`parent_id` → comments（置空）；`status` 为 `pending`/`approved`/`spam`。 |
+| `comments` | 评论/回复 | `post_id` → posts（级联）、`user_id` → users（置空）、`parent_id` → comments（置空）；`status` 为 `pending`/`approved`/`spam`；`notify_reply`、`email_reply_sent_at`、`email_reply_error` 记录访客邮件回复选择与发送结果。 |
 | `settings` | 站点设置键值 | 主键 `name`，值 `value`。 |
 | `friend_links` | 友情链接申请与审核 | `site_name`、`site_url`、`avatar_url`、`backlink_url`、`status`（`pending`/`approved`/`rejected`）、`check_result`、排序与检测时间。 |
 | `rate_limits` | 固定窗口限流计数 | 联合主键 `(action, identifier, window_start)`；`hits`。 |
@@ -817,6 +825,7 @@ try {
 | `posts.status` | `draft`、`published` | 前台只查询 `published` 且 `published_at <= now` 的文章；新建文章默认 `published`，仍可手动改为草稿。状态为 `published` 但 `published_at` 晚于当前时间时，后台自动按“定时发送”显示，不新增数据库枚举。 |
 | `posts.pin_scope` | `none`、`category`、`global` | `global` 在首页及分类、标签、归档与搜索结果中优先排序；`category` 仅在所属分类页优先排序。RSS 保持时间顺序。 |
 | `comments.status` | `pending`、`approved`、`spam` | 最新留言只取 `approved` 且顶级（`parent_id IS NULL`）的评论。 |
+| `comments.notify_reply` | `0`、`1` | 访客是否选择接收自动邮件回复；默认 `0`，只有邮箱有效、功能启用且为 `1` 时发送。 |
 | `friend_links.status` | `pending`、`approved`、`rejected` | 手动添加直接 `approved`；申请可自动审核或待审。 |
 | `friend_links.check_result` | `unchecked`、`ok`、`missing`、`unreachable`、`invalid` | 由 `FriendLinkService::resultLabel()` 转中文；未填写回链页面时跳过检测并保持 `unchecked`。 |
 | 检测周期 | `three_days`、`weekly` | `off` 在设置保存时转换为 `links_auto_recheck=0`。 |
@@ -880,9 +889,16 @@ try {
 - `avatar_html($email, $name, $class, $size, $pixelSize)` 输出头像组件：第一源 `<img src>`，其余源放在 `data-fallback-srcs`，由 `theme.js` 在加载失败时顺序回退；无邮箱、无网络或全部源失败时显示名称首字（`<span class="gravatar-fallback">`）。
 - 头像图片由浏览器直接请求 Gravatar/自定义源，应用服务器不会代下载；因此访问者的浏览器需要能访问相应源。文章作者、管理员、评论者、最新留言使用同一组件。
 
-### 12.6 其他网络边界
+### 12.6 评论自动邮件回复
 
-- 没有内置邮件发送、短信、Webhook、OAuth、消息队列或第三方统计脚本。
+- 后台在“站点设置 → 功能 → 评论安全与邮件”配置 SMTP 发信服务器、端口、加密方式、用户名、密码、发件人邮箱与名称；访问 `POST /admin/settings/features/mail/test` 可使用已保存设置测试 SMTP、POP3 或 IMAP 连接。
+- 自动回复由 `CommentMailer` 在评论成功写入数据库后触发；只有 `mail_reply_enabled=1`、评论者填写有效邮箱且勾选“邮件回复”才发送。`Mailer` 使用纯 PHP Socket，支持 SSL、STARTTLS、AUTH PLAIN/LOGIN，并添加 `Auto-Submitted: auto-replied` 与 `X-Auto-Response-Suppress: All`。
+- 邮件主题与 HTML 模板可在后台编辑，支持 `{site_title}`、`{site_url}`、`{comment_author}`、`{comment_content}`、`{comment_status}`、`{post_title}`、`{post_url}`、`{year}` 占位符；HTML 中用户内容会转义后渲染，评论内容换行转为 `<br>`。
+- `MailboxClient` 提供 POP3 与 IMAP 收信连接测试（纯 Socket，不依赖 PHP `imap` 扩展）；自动回复发信始终通过 SMTP。SMTP 与收信密码保存在 `settings` 表，不在后台页面回显。
+
+### 12.7 其他网络边界
+
+- 除评论自动邮件回复的 SMTP 发信与 POP3/IMAP 连接测试外，没有内置短信、Webhook、OAuth、消息队列或第三方统计脚本。
 - 站点 Logo/背景、文章图片上传均为本地文件；`Uploader` 只做 GD 解码/重编码，不发起网络请求。
 - `Captcha` 用 GD 生成 PNG，依赖 PHP `gd` 扩展，不调用外部验证码服务。
 - 所有出站请求都应设置明确超时、限制响应大小，并保持 TLS 证书验证开启；若服务器屏蔽 `ipwho.is` 或目标友链站点，相关功能会按各自失败路径返回中文提示，不会影响文章和评论主流程。
@@ -908,7 +924,7 @@ try {
 php scripts/migrate.php
 ```
 
-仅允许 CLI 执行（Web 访问 403）。脚本幂等：补充旧版本缺失的友情链接表/字段、评论回复与文章置顶范围字段，并将文章 slug 重编为顺序的 `post-1`、`post-2`……；重编会改变旧文章地址，执行前备份数据库。全新安装已包含完整结构和顺序地址，无需运行。
+仅允许 CLI 执行（Web 访问 403）。脚本幂等：补充旧版本缺失的友情链接表/字段、评论回复字段、文章置顶范围字段与评论邮件回复字段，并将文章 slug 重编为顺序的 `post-1`、`post-2`……；重编会改变旧文章地址，执行前备份数据库。全新安装已包含完整结构和顺序地址，无需运行。
 
 ### 14.2 到期友情链接复查
 

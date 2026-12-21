@@ -7,6 +7,7 @@ namespace Banqiao\System\Controllers;
 use Banqiao\System\Auth;
 use Banqiao\System\Captcha;
 use Banqiao\System\Client;
+use Banqiao\System\CommentMailer;
 use Banqiao\System\CommentSafety;
 use Banqiao\System\CommentRepository;
 use Banqiao\System\Csrf;
@@ -45,6 +46,7 @@ final class CommentController
             'author_url' => post_str('author_url'),
             'content' => post_raw('content'),
             'parent_id' => $parentId,
+            'notify_reply' => post_str('notify_reply') === '1' ? '1' : '0',
         ];
         $_SESSION['_comment_old'] = $old;
 
@@ -109,7 +111,7 @@ final class CommentController
             $status = 'pending';
         }
 
-        CommentRepository::create([
+        $comment = [
             'post_id' => (int) $post['id'],
             'user_id' => $user !== null ? (int) $user['id'] : null,
             'parent_id' => $parentId,
@@ -121,8 +123,19 @@ final class CommentController
             'ip_hash' => Client::ipHash(),
             'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
             'created_at' => now(),
-        ]);
+            'notify_reply' => $old['notify_reply'] === '1' ? 1 : 0,
+        ];
+        $comment['id'] = CommentRepository::create($comment);
         unset($_SESSION['_comment_old']);
+
+        if ($comment['notify_reply'] === 1) {
+            try {
+                CommentMailer::sendForComment($comment, $post);
+            } catch (\Throwable $exception) {
+                CommentRepository::markEmailReplyFailed((int) $comment['id'], $exception->getMessage());
+                banqiao_log('Comment reply email #' . (int) $comment['id'] . ' failed: ' . $exception->getMessage());
+            }
+        }
 
         form_notice(
             'comment',

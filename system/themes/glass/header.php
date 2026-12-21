@@ -23,6 +23,7 @@ $seoAutoKeywords = setting('seo_auto_keywords', '1') === '1';
 $seoCanonical = setting('seo_canonical', '1') === '1';
 $seoOpenGraph = setting('seo_open_graph', '1') === '1';
 $seoIndex = setting('seo_index', '1') === '1';
+$sitemapEnabled = setting('sitemap_enabled', '0') === '1';
 $pageTitle = trim((string) ($pageTitle ?? ''));
 $isHomeTitle = $pageTitle === '';
 if ($isHomeTitle) {
@@ -113,6 +114,9 @@ $flashes = take_flashes();
         <link rel="canonical" href="<?= e($canonical) ?>">
     <?php endif; ?>
     <link rel="alternate" type="application/rss+xml" title="<?= e($siteTitle) ?> RSS" href="<?= e(url('/feed')) ?>">
+    <?php if ($sitemapEnabled) : ?>
+        <link rel="sitemap" type="application/xml" title="Sitemap" href="<?= e(absolute_url('/sitemap.xml')) ?>">
+    <?php endif; ?>
     <link rel="icon" type="image/svg+xml" href="<?= e(asset('system/assets/images/favicon.svg')) ?>">
     <link rel="stylesheet" href="<?= e(asset('system/assets/css/theme.css')) ?>">
     <?= Appearance::styleTag() ?>

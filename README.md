@@ -891,7 +891,7 @@ try {
 
 ### 12.6 评论自动邮件回复
 
-- 后台在“站点设置 → 功能 → 评论安全与邮件”配置 SMTP 发信服务器、端口、加密方式、用户名、密码、发件人邮箱与名称；访问 `POST /admin/settings/features/mail/test` 可使用已保存设置测试 SMTP、POP3 或 IMAP 连接，测试成功或失败提示直接显示在对应测试按钮旁，并自动滚动到该测试区域。
+- 后台在“站点设置 → 功能 → 评论安全与邮件”的“发信服务器配置（SMTP）”中配置服务器、端口、加密方式、用户名、密码、发件人邮箱与名称，在“收信服务器配置（POP3 / IMAP）”中配置可选收信服务器；卡片顶部的快捷链接可直接跳到各配置区。访问 `POST /admin/settings/features/mail/test` 可使用已保存设置测试 SMTP、POP3 或 IMAP 连接，测试成功或失败提示直接显示在对应测试按钮旁，并自动滚动到该测试区域。
 - 自动回复由 `CommentMailer` 在评论成功写入数据库后触发；只有 `mail_reply_enabled=1`、评论者填写有效邮箱且主动勾选“接收回复邮件通知”才发送。该开关默认不勾选，在访客输入邮箱后才会出现在提交评论按钮旁；不勾选、取消勾选或清空邮箱时不发送。`Mailer` 使用纯 PHP Socket，支持 SSL、STARTTLS、AUTH PLAIN/LOGIN，并添加 `Auto-Submitted: auto-replied` 与 `X-Auto-Response-Suppress: All`。
 - 邮件主题与 HTML 模板可在后台编辑，支持 `{site_title}`、`{site_url}`、`{comment_author}`、`{comment_content}`、`{comment_status}`、`{post_title}`、`{post_url}`、`{year}` 占位符；HTML 中用户内容会转义后渲染，评论内容换行转为 `<br>`。模板旁的“预览模板”使用当前未保存内容和示例占位数据，在沙箱 iframe 中展示效果。
 - `MailboxClient` 提供 POP3 与 IMAP 收信连接测试（纯 Socket，不依赖 PHP `imap` 扩展）；自动回复发信始终通过 SMTP。SMTP 与收信密码保存在 `settings` 表，不在后台页面回显。

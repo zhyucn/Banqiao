@@ -339,7 +339,7 @@ final class SettingAdminController extends AdminBaseController
             'mail_reply_subject' => [0, 200, '回复邮件主题'],
             'mail_reply_body' => [0, 16000, '回复邮件正文'],
             'mail_from_name' => [0, 80, '发件人名称'],
-            'mail_smtp_username' => [0, 190, 'SMTP 用户名'],
+            'mail_smtp_username' => [0, 190, '发信用户名'],
             'mail_inbox_username' => [0, 190, '收信用户名'],
         ];
         foreach ($limits as $key => [$min, $max, $label]) {
@@ -361,7 +361,7 @@ final class SettingAdminController extends AdminBaseController
                 $host
             ) === 1;
         };
-        foreach (['mail_smtp_port' => 'SMTP 端口', 'mail_inbox_port' => '收信端口'] as $portKey => $portLabel) {
+        foreach (['mail_smtp_port' => '发信端口', 'mail_inbox_port' => '收信端口'] as $portKey => $portLabel) {
             $portValue = filter_var($input[$portKey], FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1, 'max_range' => 65535],
             ]);
@@ -371,7 +371,7 @@ final class SettingAdminController extends AdminBaseController
                 $input[$portKey] = (string) $portValue;
             }
         }
-        foreach (['mail_smtp_host' => 'SMTP 服务器', 'mail_inbox_host' => '收信服务器'] as $hostKey => $hostLabel) {
+        foreach (['mail_smtp_host' => '发信服务器', 'mail_inbox_host' => '收信服务器'] as $hostKey => $hostLabel) {
             if ($input[$hostKey] !== '' && !$validMailHost($input[$hostKey])) {
                 $errors[] = $hostLabel . '格式不正确。';
             }
@@ -385,7 +385,7 @@ final class SettingAdminController extends AdminBaseController
         }
         if ($input['mail_reply_enabled'] === '1') {
             if ($input['mail_smtp_host'] === '') {
-                $errors[] = '启用评论自动邮件回复前请填写 SMTP 服务器。';
+                $errors[] = '启用评论自动邮件回复前请填写发信服务器（SMTP）。';
             }
             if ($input['mail_from_email'] === '') {
                 $errors[] = '启用评论自动邮件回复前请填写发件人邮箱。';

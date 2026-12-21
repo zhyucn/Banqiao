@@ -409,6 +409,7 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
             </section>
 
             <div class="features-seo-layout comment-mail-layout" id="settings-comment-safety" role="tabpanel" aria-labelledby="feature-tab-comments" data-tab-panel="comments"<?= $activeTab === 'comments' ? '' : ' hidden' ?>>
+            <p class="comment-mail-quick-link"><span>邮件自动回复设置</span><a href="#settings-mail-reply">发信服务器、收信服务器与回复内容 →</a></p>
             <section class="admin-card feature-card" aria-labelledby="settings-comment-safety-title">
                 <header class="admin-card-head admin-card-head-compact">
                     <div>

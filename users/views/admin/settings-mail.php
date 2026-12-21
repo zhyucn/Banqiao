@@ -19,7 +19,12 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
             <h2 id="settings-mail-reply-title">邮件自动回复</h2>
         </div>
     </header>
-    <p class="settings-card-desc">评论成功提交后，只有访客填写邮箱并主动勾选“接收回复邮件通知”，才会通过 SMTP 自动发送回复邮件。回复内容支持 HTML 模板与变量占位符。</p>
+    <p class="settings-card-desc">评论成功提交后，只有访客填写邮箱并主动勾选“接收回复邮件通知”，才会通过发信服务器（SMTP）自动发送回复邮件。发信服务器与收信服务器都在下方配置；收信服务器用于 POP3 / IMAP 连接测试。</p>
+    <nav class="mail-settings-nav" aria-label="邮件服务器配置快速跳转">
+        <a href="#mail-smtp-settings">发信服务器（SMTP）</a>
+        <a href="#mail-inbox-settings">收信服务器（POP3 / IMAP）</a>
+        <a href="#mail-reply-content">回复邮件内容</a>
+    </nav>
 
     <div class="feature-options">
         <div class="form-field form-field-wide">
@@ -27,25 +32,25 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
                 <input id="setting-mail-reply-enabled" name="mail_reply_enabled" type="checkbox" value="1"<?= $settings['mail_reply_enabled'] === '1' ? ' checked' : '' ?>>
                 <label for="setting-mail-reply-enabled">
                     <strong>启用评论自动邮件回复</strong>
-                    <small>发信使用下方 SMTP 配置；未填写邮箱或访客选择“不收回复邮件”时不会发送。</small>
+                    <small>发信使用下方发信服务器（SMTP）配置；未填写邮箱或访客未勾选“接收回复邮件通知”时不会发送。</small>
                 </label>
             </div>
         </div>
     </div>
 
-    <div class="mail-settings-block">
-        <div class="mail-settings-title">SMTP 发信设置</div>
+    <div class="mail-settings-block" id="mail-smtp-settings">
+        <h3 class="mail-settings-title">发信服务器配置（SMTP）</h3>
         <div class="mail-settings-grid">
             <div class="form-field">
-                <label for="setting-mail-smtp-host">SMTP 服务器</label>
+                <label for="setting-mail-smtp-host">发信服务器</label>
                 <input id="setting-mail-smtp-host" name="mail_smtp_host" type="text" value="<?= e($settings['mail_smtp_host']) ?>" maxlength="255" placeholder="smtp.example.com" autocomplete="off" spellcheck="false">
             </div>
             <div class="form-field">
-                <label for="setting-mail-smtp-port">SMTP 端口</label>
+                <label for="setting-mail-smtp-port">发信端口</label>
                 <input id="setting-mail-smtp-port" name="mail_smtp_port" type="number" min="1" max="65535" step="1" value="<?= e($settings['mail_smtp_port']) ?>">
             </div>
             <div class="form-field">
-                <label for="setting-mail-smtp-encryption">加密方式</label>
+                <label for="setting-mail-smtp-encryption">发信加密方式</label>
                 <select id="setting-mail-smtp-encryption" name="mail_smtp_encryption">
                     <option value="ssl"<?= $settings['mail_smtp_encryption'] === 'ssl' ? ' selected' : '' ?>>SSL（通常 465）</option>
                     <option value="tls"<?= $settings['mail_smtp_encryption'] === 'tls' ? ' selected' : '' ?>>STARTTLS（通常 587）</option>
@@ -53,11 +58,11 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
                 </select>
             </div>
             <div class="form-field">
-                <label for="setting-mail-smtp-username">SMTP 用户名</label>
+                <label for="setting-mail-smtp-username">发信用户名</label>
                 <input id="setting-mail-smtp-username" name="mail_smtp_username" type="text" value="<?= e($settings['mail_smtp_username']) ?>" maxlength="190" placeholder="name@example.com" autocomplete="username" spellcheck="false">
             </div>
             <div class="form-field">
-                <label for="setting-mail-smtp-password">SMTP 密码 / 授权码</label>
+                <label for="setting-mail-smtp-password">发信密码 / 授权码</label>
                 <input id="setting-mail-smtp-password" name="mail_smtp_password" type="password" value="" maxlength="500" placeholder="<?= $settings['mail_smtp_password_set'] ? '已保存，留空保持不变' : '邮箱密码或授权码' ?>" autocomplete="new-password">
                 <small class="form-help"><?= $settings['mail_smtp_password_set'] ? '已保存密码，留空不会覆盖。' : '保存后不会回显密码。' ?></small>
             </div>
@@ -79,9 +84,9 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
         </div>
     </div>
 
-    <div class="mail-settings-block">
-        <div class="mail-settings-title">POP3 / IMAP 收信设置</div>
-        <p class="mail-settings-note">自动回复由 SMTP 发出；下方是可选的收信服务器配置，保存后可测试 POP3 或 IMAP 收件箱连接。</p>
+    <div class="mail-settings-block" id="mail-inbox-settings">
+        <h3 class="mail-settings-title">收信服务器配置（POP3 / IMAP）</h3>
+        <p class="mail-settings-note">发信服务器（SMTP）负责发送自动回复；这里的收信服务器是可选配置，用于测试 POP3 或 IMAP 收件箱连接。</p>
         <div class="mail-settings-grid">
             <div class="form-field">
                 <label for="setting-mail-inbox-protocol">收信协议</label>
@@ -128,8 +133,8 @@ $mailTestFlashes = $mailTestFlashes ?? ['smtp' => [], 'pop3' => [], 'imap' => []
         </div>
     </div>
 
-    <div class="mail-settings-block">
-        <div class="mail-settings-title">回复邮件内容</div>
+    <div class="mail-settings-block" id="mail-reply-content">
+        <h3 class="mail-settings-title">回复邮件内容</h3>
         <div class="mail-settings-grid">
             <div class="form-field form-field-wide">
                 <label for="setting-mail-reply-subject">邮件主题</label>

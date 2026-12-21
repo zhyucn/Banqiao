@@ -1364,6 +1364,14 @@ a {
     line-height: 1.65;
 }
 
+.form-field-error {
+    margin: 5px 0 0;
+    color: var(--danger);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.55;
+}
+
 .form-help a {
     color: var(--sage-deep);
     font-weight: 600;

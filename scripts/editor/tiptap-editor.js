@@ -7,6 +7,7 @@ import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
+import { Slice } from '@tiptap/pm/model';
 import { emojiCategories } from './emoji-data.js';
 
 export const version = typeof __TIPTAP_VERSION__ === 'string' ? __TIPTAP_VERSION__ : '0.0.0';
@@ -117,6 +118,18 @@ function normalizeLink(rawValue) {
 
 function sameColor(left, right) {
     return String(left || '').toLowerCase() === String(right || '').toLowerCase();
+}
+
+function openSingleParagraphSlice(slice) {
+    if (slice.openStart !== 0 || slice.openEnd !== 0 || slice.content.childCount !== 1) {
+        return slice;
+    }
+    const first = slice.content.firstChild;
+    if (!first || first.type.name !== 'paragraph' || first.content.size === 0) {
+        return slice;
+    }
+    // 复制整段文字后粘贴到段落末尾时，把单个段落作为可合并的行内片段处理。
+    return new Slice(slice.content, 1, 1);
 }
 
 export function createEditor(mount, options = {}) {
@@ -875,6 +888,9 @@ export function createEditor(mount, options = {}) {
                 role: 'textbox',
                 'aria-multiline': 'true',
                 spellcheck: 'true'
+            },
+            transformPasted: function (slice) {
+                return openSingleParagraphSlice(slice);
             }
         }
     });

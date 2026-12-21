@@ -18,14 +18,24 @@ $formAction = $isEdit ? url('/admin/posts/' . (int) $post['id']) : url('/admin/p
 $selectedCategory = (int) ($form['category_id'] ?? 0);
 $selectedStatus = (string) ($form['status'] ?? 'draft');
 $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
+$contentErrors = [];
+$generalErrors = [];
+$contentErrorMessages = ['正文不能为空。', '正文过长，最多约 300000 个字符。'];
+foreach ($errors as $error) {
+    if (in_array($error, $contentErrorMessages, true)) {
+        $contentErrors[] = $error;
+    } else {
+        $generalErrors[] = $error;
+    }
+}
 ?>
-<?php if ($errors !== []) : ?>
+<?php if ($generalErrors !== []) : ?>
     <div class="admin-alert admin-alert-error" role="alert">
         <span class="admin-alert-icon">!</span>
         <div>
             <strong>保存前请修正以下问题</strong>
             <ul>
-                <?php foreach ($errors as $error) : ?>
+                <?php foreach ($generalErrors as $error) : ?>
                     <li><?= e($error) ?></li>
                 <?php endforeach; ?>
             </ul>
@@ -70,7 +80,10 @@ $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
                         data-upload-url="<?= e($uploadUrl) ?>"
                         data-editor-placeholder="从这里开始写下你的想法…"
                     ></div>
-                    <textarea id="post-content" class="editor-fallback" name="content" rows="20" maxlength="300000" required placeholder="在这里编写正文，支持基础 HTML 标签…"><?= e((string) $form['content']) ?></textarea>
+                    <textarea id="post-content" class="editor-fallback" name="content" rows="20" maxlength="300000" required placeholder="在这里编写正文，支持基础 HTML 标签…"<?= $contentErrors !== [] ? ' aria-invalid="true" aria-describedby="post-content-error"' : '' ?>><?= e((string) $form['content']) ?></textarea>
+                    <?php if ($contentErrors !== []) : ?>
+                        <p id="post-content-error" class="form-field-error" role="alert"><?= e(implode(' ', $contentErrors)) ?></p>
+                    <?php endif; ?>
                     <small class="form-help">图片会保存到本站 <code>content/uploads/</code>，单张不超过 2 MB。所有富文本在保存时都会经过服务端白名单清洗。</small>
                 </div>
             </section>

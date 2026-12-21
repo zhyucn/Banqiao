@@ -40,7 +40,7 @@ $adminFlashes = take_flashes();
     <title><?= e($pageTitle) ?> · Banqiao 后台</title>
     <link rel="icon" type="image/svg+xml" href="<?= e(asset('system/assets/images/favicon.svg')) ?>">
     <link rel="stylesheet" href="<?= e(asset('users/assets/css/admin.css')) ?>">
-    <?php if (preg_match('~^/admin/posts/(?:new|[0-9]+/edit)$~', $adminCurrentPath) === 1) : ?>
+    <?php if (preg_match('~^/admin/posts(?:/(?:new|[0-9]+(?:/edit)?))?$~', $adminCurrentPath) === 1) : ?>
         <link rel="stylesheet" href="<?= e(asset('users/assets/vendor/tiptap/tiptap-editor.min.css')) ?>">
     <?php endif; ?>
 </head>

@@ -55,16 +55,27 @@ declare(strict_types=1);
                             </label>
                         </div>
                     </div>
+                    <div class="form-field">
+                        <div class="form-check feature-check">
+                            <input id="setting-security-debug" name="debug_mode" type="checkbox" value="1"<?= ($settings['debug_mode'] ?? '0') === '1' ? ' checked' : '' ?>>
+                            <label for="setting-security-debug">
+                                <strong>调试模式</strong>
+                                <small>开启后显示 PHP 错误与警告，可能暴露路径，排障后请及时关闭。</small>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="security-region-block">
-                    <div class="form-field">
-                        <div class="form-check feature-check">
-                            <input id="setting-security-region-enabled" name="security_admin_region_enabled" type="checkbox" value="1"<?= $settings['security_admin_region_enabled'] === '1' ? ' checked' : '' ?>>
-                            <label for="setting-security-region-enabled">
-                                <strong>后台 IP 地区限制</strong>
-                                <small>开启后，只有允许地区的 IP 才能登录并访问后台。</small>
-                            </label>
+                    <div class="feature-options security-options">
+                        <div class="form-field">
+                            <div class="form-check feature-check">
+                                <input id="setting-security-region-enabled" name="security_admin_region_enabled" type="checkbox" value="1"<?= $settings['security_admin_region_enabled'] === '1' ? ' checked' : '' ?>>
+                                <label for="setting-security-region-enabled">
+                                    <strong>后台 IP 地区限制</strong>
+                                    <small>开启后，只有允许地区的 IP 才能登录并访问后台。</small>
+                                </label>
+                            </div>
                         </div>
                     </div>
                     <div class="form-field">
@@ -82,17 +93,6 @@ declare(strict_types=1);
                         <?php else : ?>
                             <small>地区由 IP 查询结果判断；填写更宽泛的国家或省份关键词可减少误差影响。站点若使用 CDN 或反向代理，请先在服务器层正确恢复访客 IP。</small>
                         <?php endif; ?>
-                    </div>
-                </div>
-                <div class="security-debug-block">
-                    <div class="form-field">
-                        <div class="form-check feature-check">
-                            <input id="setting-security-debug" name="debug_mode" type="checkbox" value="1"<?= ($settings['debug_mode'] ?? '0') === '1' ? ' checked' : '' ?>>
-                            <label for="setting-security-debug">
-                                <strong>调试模式</strong>
-                                <small>开启后页面会显示 PHP 错误与警告，便于排查问题；可能暴露文件路径或配置细节，请仅在排障时临时开启，完成后及时关闭。</small>
-                            </label>
-                        </div>
                     </div>
                 </div>
                 <div class="form-actions">

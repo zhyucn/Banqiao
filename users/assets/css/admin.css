@@ -3715,9 +3715,7 @@ kbd {
     line-height: 1.45;
 }
 
-.security-options .feature-check,
-.security-region-block .feature-check,
-.security-debug-block .feature-check {
+.security-options .feature-check {
     margin-top: 0;
     padding: 12px 14px;
     border-radius: 14px;
@@ -3725,15 +3723,11 @@ kbd {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
-.security-options .feature-check strong,
-.security-region-block .feature-check strong,
-.security-debug-block .feature-check strong {
+.security-options .feature-check strong {
     font-size: 12px;
 }
 
-.security-options .feature-check small,
-.security-region-block .feature-check small,
-.security-debug-block .feature-check small {
+.security-options .feature-check small {
     font-size: 10px;
     line-height: 1.55;
 }
@@ -3744,27 +3738,21 @@ kbd {
     border-top: 1px solid var(--line);
 }
 
-.security-region-block .form-field {
+.security-region-block > .feature-options {
     margin-bottom: 12px;
 }
 
-.security-region-block .form-check {
-    margin-bottom: 14px;
+.security-region-block .security-options .form-field {
+    margin-bottom: 0;
+}
+
+.security-region-block .form-field {
+    margin-bottom: 12px;
 }
 
 .security-region-block textarea {
     min-height: 86px;
     resize: vertical;
-}
-
-.security-debug-block {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-}
-
-.security-debug-block .form-field {
-    margin-bottom: 0;
 }
 
 .security-current-region {

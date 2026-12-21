@@ -298,11 +298,6 @@
             var getItems = function () {
                 return Array.prototype.slice.call(list.querySelectorAll('[data-sidebar-card-key]'));
             };
-            var clearDropTargets = function () {
-                Array.prototype.forEach.call(getItems(), function (item) {
-                    item.classList.remove('is-drop-target');
-                });
-            };
             var sync = function () {
                 var items = getItems();
                 input.value = items.map(function (item) {
@@ -314,6 +309,61 @@
                         number.textContent = String(index + 1);
                     }
                 });
+            };
+            var stopAnimations = function () {
+                Array.prototype.forEach.call(getItems(), function (item) {
+                    if (item._orderAnimation && typeof item._orderAnimation.cancel === 'function') {
+                        item._orderAnimation.cancel();
+                    }
+                    item._orderAnimation = null;
+                });
+            };
+            var animateReorder = function (mutate) {
+                var positions = new Map();
+                getItems().forEach(function (item) {
+                    positions.set(item, item.getBoundingClientRect().top);
+                });
+                mutate();
+                stopAnimations();
+                getItems().forEach(function (item) {
+                    if (item === dragged || !positions.has(item)) {
+                        return;
+                    }
+                    var delta = positions.get(item) - item.getBoundingClientRect().top;
+                    if (Math.abs(delta) < 0.5 || typeof item.animate !== 'function') {
+                        return;
+                    }
+                    item._orderAnimation = item.animate(
+                        [{ transform: 'translateY(' + delta + 'px)' }, { transform: 'translateY(0)' }],
+                        { duration: 180, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' }
+                    );
+                });
+            };
+            var findInsertionPoint = function (clientY) {
+                var items = getItems();
+                var i;
+                for (i = 0; i < items.length; i++) {
+                    if (items[i] === dragged) {
+                        continue;
+                    }
+                    var rect = items[i].getBoundingClientRect();
+                    if (clientY < rect.top + rect.height / 2) {
+                        return { item: items[i], after: false };
+                    }
+                }
+                for (i = items.length - 1; i >= 0; i--) {
+                    if (items[i] !== dragged) {
+                        return { item: items[i], after: true };
+                    }
+                }
+                return null;
+            };
+            var finishDrag = function () {
+                if (dragged) {
+                    dragged.classList.remove('is-dragging');
+                }
+                dragged = null;
+                sync();
             };
             Array.prototype.forEach.call(getItems(), function (item) {
                 item.addEventListener('dragstart', function (event) {
@@ -328,43 +378,43 @@
                         }
                     }
                 });
-                item.addEventListener('dragover', function (event) {
-                    if (!dragged || dragged === item) {
-                        return;
-                    }
-                    event.preventDefault();
-                    if (event.dataTransfer) {
-                        event.dataTransfer.dropEffect = 'move';
-                    }
-                    item.classList.add('is-drop-target');
-                });
-                item.addEventListener('dragleave', function (event) {
-                    if (!event.relatedTarget || !item.contains(event.relatedTarget)) {
-                        item.classList.remove('is-drop-target');
-                    }
-                });
-                item.addEventListener('drop', function (event) {
-                    if (!dragged || dragged === item) {
-                        return;
-                    }
-                    event.preventDefault();
-                    var rect = item.getBoundingClientRect();
-                    if (event.clientY >= rect.top + rect.height / 2) {
-                        list.insertBefore(dragged, item.nextElementSibling);
-                    } else {
-                        list.insertBefore(dragged, item);
-                    }
-                    dragged.classList.remove('is-dragging');
-                    dragged = null;
-                    clearDropTargets();
-                    sync();
-                });
                 item.addEventListener('dragend', function () {
-                    item.classList.remove('is-dragging');
-                    clearDropTargets();
-                    dragged = null;
-                    sync();
+                    finishDrag();
                 });
+            });
+            list.addEventListener('dragover', function (event) {
+                if (!dragged) {
+                    return;
+                }
+                event.preventDefault();
+                if (event.dataTransfer) {
+                    event.dataTransfer.dropEffect = 'move';
+                }
+                var point = findInsertionPoint(event.clientY);
+                if (!point) {
+                    return;
+                }
+                if (
+                    (point.after && dragged.previousElementSibling === point.item)
+                    || (!point.after && dragged.nextElementSibling === point.item)
+                ) {
+                    return;
+                }
+                var reference = point.after ? point.item.nextElementSibling : point.item;
+                if (reference === dragged) {
+                    return;
+                }
+                animateReorder(function () {
+                    list.insertBefore(dragged, reference);
+                });
+                sync();
+            });
+            list.addEventListener('drop', function (event) {
+                if (!dragged) {
+                    return;
+                }
+                event.preventDefault();
+                finishDrag();
             });
             sync();
         });

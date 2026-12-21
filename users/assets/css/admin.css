@@ -4259,6 +4259,7 @@ kbd {
     background: rgba(255, 255, 255, 0.58);
     cursor: grab;
     user-select: none;
+    will-change: transform;
 }
 
 .sidebar-card-order-item.is-dragging {

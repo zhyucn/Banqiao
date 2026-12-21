@@ -76,12 +76,18 @@ $avatarPreviewHtml = avatar_html(
                             <small class="form-help">首页、分类、标签与归档页共用的分页大小。</small>
                         </div>
                         <div class="form-field">
-                            <label for="setting-comment-moderation">评论审核</label>
-                            <select id="setting-comment-moderation" name="comment_moderation">
-                                <option value="1"<?= $settings['comment_moderation'] === '1' ? ' selected' : '' ?>>开启 · 访客评论先进入待审核</option>
-                                <option value="0"<?= $settings['comment_moderation'] === '0' ? ' selected' : '' ?>>关闭 · 访客评论直接公开</option>
-                            </select>
-                            <small class="form-help">建议保持开启，以降低垃圾评论风险。</small>
+                            <label id="setting-comment-moderation-label">评论审核</label>
+                            <div class="lever-control comment-moderation-control" data-lever-control style="--lever-count: 2; --lever-index: <?= $settings['comment_moderation'] === '0' ? 1 : 0 ?>;" role="radiogroup" aria-labelledby="setting-comment-moderation-label">
+                                <label class="lever-option">
+                                    <input id="setting-comment-moderation-review" name="comment_moderation" type="radio" value="1"<?= $settings['comment_moderation'] === '1' ? ' checked' : '' ?>>
+                                    <span>审核</span>
+                                </label>
+                                <label class="lever-option">
+                                    <input id="setting-comment-moderation-skip" name="comment_moderation" type="radio" value="0"<?= $settings['comment_moderation'] === '0' ? ' checked' : '' ?>>
+                                    <span>不审核</span>
+                                </label>
+                            </div>
+                            <small class="form-help">“审核”：访客评论先进入待审核；“不审核”：访客评论直接公开。</small>
                         </div>
                     </div>
                 </section>

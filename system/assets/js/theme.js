@@ -51,20 +51,6 @@
         update();
     }
 
-    function enhanceCommentMailReply() {
-        var email = document.getElementById('comment-email');
-        var option = document.querySelector('[data-comment-mail-option]');
-        if (!email || !option) {
-            return;
-        }
-        function sync() {
-            option.hidden = email.value.trim() === '';
-        }
-        email.addEventListener('input', sync);
-        email.addEventListener('change', sync);
-        sync();
-    }
-
     function enhanceCommentReply() {
         var parentInput = document.getElementById('comment-parent-id');
         var replyTarget = document.querySelector('[data-comment-reply-target]');
@@ -160,7 +146,6 @@
         createBackToTop();
     }
     enhanceCommentForm();
-    enhanceCommentMailReply();
     enhanceCommentReply();
     enableAvatarFallback();
     scrollHeatmapToLatest();

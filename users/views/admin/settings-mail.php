@@ -127,25 +127,10 @@ declare(strict_types=1);
                 <input id="setting-mail-reply-subject" name="mail_reply_subject" type="text" value="<?= e($settings['mail_reply_subject']) ?>" maxlength="200">
             </div>
             <div class="form-field form-field-wide">
-                <div class="mail-template-head">
-                    <label for="setting-mail-reply-body">邮件 HTML 模板</label>
-                    <button class="admin-button admin-button-ghost admin-button-small mail-template-preview-button" type="button" data-mail-template-preview aria-haspopup="dialog" aria-controls="mail-template-preview"><?= icon('eye') ?>预览模板</button>
-                </div>
+                <label for="setting-mail-reply-body">邮件 HTML 模板</label>
                 <textarea id="setting-mail-reply-body" name="mail_reply_body" rows="12" maxlength="16000" spellcheck="false" class="mail-template-editor"><?= e($settings['mail_reply_body']) ?></textarea>
                 <small class="form-help">可用占位符：<code>{site_title}</code>、<code>{site_url}</code>、<code>{comment_author}</code>、<code>{comment_content}</code>、<code>{comment_status}</code>、<code>{post_title}</code>、<code>{post_url}</code>、<code>{year}</code>。支持 HTML 与内联 CSS，保存后立即生效。</small>
             </div>
         </div>
     </div>
-
-    <dialog class="mail-preview-dialog" id="mail-template-preview" aria-labelledby="mail-template-preview-title" data-sample-site-title="<?= e(setting('site_title', 'Banqiao')) ?>" data-sample-site-url="<?= e(rtrim(BANQIAO_SITE_URL, '/') . '/') ?>" data-sample-comment-author="示例读者" data-sample-comment-content="这是一条示例评论，用于预览邮件模板的排版。&#10;第二行示例内容。" data-sample-comment-status="待审核" data-sample-post-title="示例文章标题" data-sample-post-url="<?= e(post_url(['id' => 1, 'slug' => 'example-post'])) ?>" data-sample-year="<?= e(date('Y')) ?>">
-        <div class="mail-preview-dialog-head">
-            <div>
-                <p class="admin-eyebrow">Mail preview</p>
-                <h3 id="mail-template-preview-title">邮件 HTML 模板预览</h3>
-            </div>
-            <button class="admin-icon-button" type="button" data-mail-template-preview-close aria-label="关闭邮件模板预览" title="关闭预览"><?= icon('close') ?></button>
-        </div>
-        <p class="mail-preview-note">使用当前编辑中的模板与示例占位数据生成；实际发送时会替换为真实文章和评论信息。</p>
-        <iframe class="mail-preview-frame" data-mail-template-preview-frame title="邮件 HTML 模板预览" sandbox="" referrerpolicy="no-referrer"></iframe>
-    </dialog>
 </section>

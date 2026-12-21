@@ -71,7 +71,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 | 配置键 | 类型 | 作用 |
 | --- | --- | --- |
 | `app.version` | string | 配置中记录的安装版本标记。运行时版本仍以 `VERSION` 文件定义 `BANQIAO_VERSION` 为准。 |
-| `app.debug` | bool | 是否开启调试显示；生产环境应保持 `false`。 |
+| `app.debug` | bool | 是否开启调试显示；可在后台“安全中心 → 调试模式”切换，需要 `system/config.php` 可写。生产环境应保持 `false`。 |
 | `app.key` | string | 至少 32 字节的随机密钥；用于 HMAC（IP 标识、限流键等），不要泄露或随意更换。 |
 | `app.timezone` | string | 站点与数据库连接的时区，默认 `Asia/Shanghai`。 |
 | `app.installed_at` | string | 安装时间标记。 |
@@ -252,7 +252,7 @@ Banqiao/
 │   │   ├── CommentAdminController.php  # 后台评论列表、审核状态切换和删除。
 │   │   ├── FriendLinkAdminController.php  # 后台手动添加、审核、拒绝、删除、复查与全量检测。
 │   │   ├── PostAdminController.php  # 后台文章列表、新建、编辑、删除与发布选项。
-│   │   ├── SecurityAdminController.php  # 安全中心：登录/评论验证码、后台 IP 地区限制、修改密码。
+│   │   ├── SecurityAdminController.php  # 安全中心：登录/评论验证码、后台 IP 地区限制、调试模式、修改密码。
 │   │   ├── SettingAdminController.php  # 站点基础设置、功能（SEO/伪静态/Gravatar/友链/评论安全）和样式设置。
 │   │   ├── TermAdminController.php  # 后台分类与标签的增删改和排序。
 │   │   └── UploadController.php  # 管理员图片上传 JSON API：CSRF、同源、限流、GD 重编码。
@@ -265,7 +265,7 @@ Banqiao/
 │   │       ├── links.php  # 功能页友情链接管理面板：审核、手动添加、拖拽排序、检测结果。
 │   │       ├── post-form.php  # 文章新建/编辑表单：标题、正文编辑器、分类、标签、状态和上传 URL。
 │   │       ├── posts.php  # 后台文章列表：状态/搜索筛选、分页和操作。
-│   │       ├── security.php  # 安全中心视图：验证码、IP 地区限制与修改密码。
+│   │       ├── security.php  # 安全中心视图：验证码、IP 地区限制、调试模式与修改密码。
 │   │       ├── settings-features.php  # 功能设置：SEO/伪静态、Gravatar 源、友情链接与评论安全。
 │   │       ├── settings-style.php  # 样式设置：日历、Logo/背景、配色、玻璃效果与实时预览。
 │   │       ├── settings.php  # 站点设置：站点信息、作者资料、显示互动和页脚。
@@ -487,7 +487,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 | GET | `/admin/settings/style` | `SettingAdminController::style` | 样式设置；`tab=calendar`、`brand`、`appearance` 可直达分组。 |
 | POST | `/admin/settings/style` | `SettingAdminController::updateStyle` | 保存样式设置、Logo/背景并支持恢复默认。 |
 | GET | `/admin/security` | `SecurityAdminController::index` | 安全中心。 |
-| POST | `/admin/security` | `SecurityAdminController::update` | 保存验证码与后台 IP 地区限制设置。 |
+| POST | `/admin/security` | `SecurityAdminController::update` | 保存验证码、后台 IP 地区限制与调试模式设置（调试模式写入 `system/config.php` 的 `app.debug`）。 |
 | POST | `/admin/security/password` | `SecurityAdminController::password` | 校验当前密码并修改管理员密码。 |
 | POST | `/admin/upload` | `UploadController::upload` | 管理员图片上传 JSON 接口。 |
 
@@ -848,6 +848,7 @@ try {
 - 成功结果写入 `storage/cache/ip-region-<sha256>.json`，缓存 24 小时；查询失败返回 `ok=false` 和中文消息。
 - `authorize($ip, $allowedRegions)`：把设置中的国家/省份/城市关键词按行、逗号等拆分；本机/内网始终允许。查询失败或不在允许范围时返回 `allowed=false`。
 - 启用后台地区限制后，登录、进入后台时都会检查；不通过会注销会话并提示。地区查询依赖第三方网络服务，离线或 `curl` 不可用时限制功能不可用；不需要该功能时保持 `security_admin_region_enabled=0`。
+- 调试模式可在后台“安全中心”开关，保存时更新 `system/config.php` 的 `app.debug` 并在下一请求生效；开启后 `BANQIAO_DEBUG` 为 `true` 且显示 PHP 错误与警告，可能暴露文件路径或配置细节，仅用于临时排障，完成后应关闭。`system/config.php` 只读时无法切换，后台会提示检查写权限。
 
 ### 12.4 `RemoteLinkChecker`：SSRF 安全的远程回链检测
 

@@ -14,7 +14,7 @@ use Banqiao\System\SettingRepository;
 use Banqiao\System\UserRepository;
 
 /**
- * 安全中心：登录/评论验证码、后台 IP 地区限制与修改密码。
+ * 安全中心：登录/评论验证码、后台 IP 地区限制、调试模式与修改密码。
  */
 final class SecurityAdminController extends AdminBaseController
 {
@@ -44,6 +44,7 @@ final class SecurityAdminController extends AdminBaseController
         foreach (self::SETTING_KEYS as $key) {
             $input[$key] = post_str($key);
         }
+        $debugMode = post_str('debug_mode') === '1';
         foreach (['security_login_captcha', 'security_comment_captcha', 'security_admin_region_enabled'] as $flagKey) {
             $input[$flagKey] = $input[$flagKey] === '1' ? '1' : '0';
         }
@@ -69,7 +70,12 @@ final class SecurityAdminController extends AdminBaseController
             }
         }
         if ($errors !== []) {
+            $input['debug_mode'] = $debugMode ? '1' : '0';
             return $this->renderSecurity($input, $errors, [], 422);
+        }
+        if (!$this->persistDebugMode($debugMode)) {
+            $input['debug_mode'] = config('app.debug', false) === true ? '1' : '0';
+            return $this->renderSecurity($input, ['调试模式设置保存失败，请确认 system/config.php 存在且 PHP 进程可写后重试。'], [], 422);
         }
 
         SettingRepository::updateMany($input);
@@ -123,8 +129,56 @@ final class SecurityAdminController extends AdminBaseController
         foreach (self::SETTING_KEYS as $key) {
             $settings[$key] = setting($key, self::DEFAULTS[$key]);
         }
+        $settings['debug_mode'] = config('app.debug', false) === true ? '1' : '0';
 
         return $settings;
+    }
+
+    /**
+     * 将调试开关写回 system/config.php 的 app.debug；保留其余配置项并使用临时文件原子替换。
+     */
+    private function persistDebugMode(bool $enabled): bool
+    {
+        if (!is_file(BANQIAO_CONFIG) || !is_readable(BANQIAO_CONFIG)) {
+            return false;
+        }
+        $currentConfig = @include BANQIAO_CONFIG;
+        if (!is_array($currentConfig)) {
+            return false;
+        }
+        if (($currentConfig['app']['debug'] ?? false) === $enabled) {
+            return true;
+        }
+        if (!isset($currentConfig['app']) || !is_array($currentConfig['app'])) {
+            $currentConfig['app'] = [];
+        }
+        $currentConfig['app']['debug'] = $enabled;
+        $contents = "<?php\n\n// 此文件包含敏感信息，请勿提交到版本库。\n"
+            . "// 调试模式可在后台“安全中心”切换。\n\n"
+            . "declare(strict_types=1);\n\nreturn " . var_export($currentConfig, true) . ";\n";
+        $temporary = @tempnam(BANQIAO_SYSTEM, 'bqcfg_');
+        if ($temporary === false) {
+            return false;
+        }
+        $written = @file_put_contents($temporary, $contents, LOCK_EX);
+        if ($written === false) {
+            @unlink($temporary);
+            return false;
+        }
+        $permissions = @fileperms(BANQIAO_CONFIG);
+        if ($permissions !== false) {
+            @chmod($temporary, $permissions & 0777);
+        }
+        if (!@rename($temporary, BANQIAO_CONFIG)) {
+            @unlink($temporary);
+            return false;
+        }
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate(BANQIAO_CONFIG, true);
+        }
+        clearstatcache(true, BANQIAO_CONFIG);
+
+        return true;
     }
 
     /**

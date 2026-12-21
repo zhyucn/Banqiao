@@ -18,6 +18,11 @@ $formAction = $isEdit ? url('/admin/posts/' . (int) $post['id']) : url('/admin/p
 $selectedCategory = (int) ($form['category_id'] ?? 0);
 $selectedStatus = (string) ($form['status'] ?? 'published');
 $allowComments = (int) ($form['allow_comments'] ?? 1) === 1;
+$commonTags = array_values(array_filter(
+    $allTags,
+    static fn (array $tag): bool => (int) ($tag['post_count'] ?? 0) > 0
+));
+$commonTags = array_slice($commonTags === [] ? $allTags : $commonTags, 0, 12);
 $contentErrors = [];
 $generalErrors = [];
 $contentErrorMessages = ['正文不能为空。', '正文过长，最多约 300000 个字符。'];
@@ -104,6 +109,11 @@ foreach ($errors as $error) {
                     </select>
                 </div>
                 <div class="form-field">
+                    <label for="post-date">文章日期</label>
+                    <input id="post-date" name="published_at" type="datetime-local" step="60" value="<?= e((string) ($form['published_at'] ?? '')) ?>">
+                    <small class="form-help">可自由修改年月日与时分，精确到分钟；留空时新文章使用当前时间，已有日期保持不变。</small>
+                </div>
+                <div class="form-field">
                     <label for="post-category">所属分类</label>
                     <select id="post-category" name="category_id">
                         <option value="0">未分类</option>
@@ -121,6 +131,23 @@ foreach ($errors as $error) {
                         <?php endforeach; ?>
                     </datalist>
                     <small class="form-help">用逗号分隔，最多 8 个；不存在的标签会自动创建。</small>
+                    <?php if ($commonTags !== []) : ?>
+                        <div class="post-tag-picker" data-post-tag-picker>
+                            <span class="post-tag-picker-label" id="post-tag-picker-label">常用标签（点击选择）</span>
+                            <div class="post-tag-picker-list" role="group" aria-labelledby="post-tag-picker-label">
+                                <?php foreach ($commonTags as $tag) : ?>
+                                    <button
+                                        class="post-tag-option"
+                                        type="button"
+                                        data-post-tag-option="<?= e((string) $tag['name']) ?>"
+                                        data-post-tag-count="<?= (int) $tag['post_count'] ?>"
+                                        aria-pressed="false"
+                                        title="已发布文章 <?= (int) $tag['post_count'] ?> 篇"
+                                    >#<?= e((string) $tag['name']) ?><small><?= (int) $tag['post_count'] ?></small></button>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <div class="form-check">
                     <input type="hidden" name="allow_comments" value="0">

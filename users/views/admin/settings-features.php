@@ -5,6 +5,7 @@
  *
  * @var array<string, string> $settings
  * @var list<string> $errors
+ * @var list<array{type: string, message: string, placement?: string}> $flashes
  */
 
 declare(strict_types=1);
@@ -12,6 +13,17 @@ declare(strict_types=1);
 use Banqiao\System\FriendLinkRepository;
 use Banqiao\System\FriendLinkService;
 use Banqiao\System\PseudoStatic;
+
+$flashes = $flashes ?? [];
+$settingsFlashes = [];
+$linkFlashes = [];
+foreach ($flashes as $flash) {
+    if (($flash['placement'] ?? '') === 'friend-links') {
+        $linkFlashes[] = $flash;
+    } else {
+        $settingsFlashes[] = $flash;
+    }
+}
 
 $links = FriendLinkRepository::all();
 $counts = ['pending' => 0, 'approved' => 0, 'rejected' => 0];
@@ -104,20 +116,6 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
     $gravatarSourceMode = 'custom';
 }
 ?>
-<?php if ($errors !== []) : ?>
-    <div class="admin-alert admin-alert-error" role="alert">
-        <span class="admin-alert-icon">!</span>
-        <div>
-            <strong>设置未保存，请修正以下问题</strong>
-            <ul>
-                <?php foreach ($errors as $error) : ?>
-                    <li><?= e($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    </div>
-<?php endif; ?>
-
 <div class="features-settings-page">
     <form class="admin-form settings-form features-settings-form" method="post" action="<?= e(url('/admin/settings/features')) ?>">
         <?= csrf_field() ?>
@@ -435,6 +433,20 @@ if (!in_array($gravatarSourceMode, ['official', 'cravatar', 'custom'], true)) {
 
         <div class="settings-submit-row">
             <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?>保存功能设置</button>
+            <?php if ($errors !== []) : ?>
+                <ul class="form-actions-error" role="alert">
+                    <?php foreach ($errors as $error) : ?>
+                        <li><?= e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($settingsFlashes !== []) : ?>
+                <div class="form-actions-flashes" role="status" aria-live="polite">
+                    <?php foreach ($settingsFlashes as $flash) : ?>
+                        <p class="form-actions-flash form-actions-flash-<?= e((string) $flash['type']) ?>"><?= e((string) $flash['message']) ?></p>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </form>
     <form id="friend-link-add-form" class="admin-link-add-form" method="post" action="<?= e(url('/admin/settings/features/links/add')) ?>">

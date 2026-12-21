@@ -5,6 +5,7 @@
  *
  * @var array<string, string> $settings
  * @var list<string> $errors
+ * @var list<array{type: string, message: string, placement?: string}> $flashes
  */
 
 declare(strict_types=1);
@@ -35,20 +36,6 @@ $sidebarCardDefinitions = SidebarCards::definitions();
 $requestedTab = $_GET['tab'] ?? $_POST['active_tab'] ?? '';
 $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $requestedTab : 'calendar';
 ?>
-<?php if ($errors !== []) : ?>
-    <div class="admin-alert admin-alert-error" role="alert">
-        <span class="admin-alert-icon">!</span>
-        <div>
-            <strong>设置未保存，请修正以下问题</strong>
-            <ul>
-                <?php foreach ($errors as $error) : ?>
-                    <li><?= e($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    </div>
-<?php endif; ?>
-
 <div class="settings-form-full">
     <form class="admin-form settings-form" method="post" action="<?= e(url('/admin/settings/style')) ?>" enctype="multipart/form-data">
         <?= csrf_field() ?>
@@ -328,6 +315,20 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
         <div class="settings-submit-row">
             <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?>保存样式设置</button>
             <button class="admin-button admin-button-ghost" type="submit" name="reset_theme" value="1"><?= icon('refresh') ?>恢复默认样式</button>
+            <?php if ($errors !== []) : ?>
+                <ul class="form-actions-error" role="alert">
+                    <?php foreach ($errors as $error) : ?>
+                        <li><?= e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if ($flashes !== []) : ?>
+                <div class="form-actions-flashes" role="status" aria-live="polite">
+                    <?php foreach ($flashes as $flash) : ?>
+                        <p class="form-actions-flash form-actions-flash-<?= e((string) $flash['type']) ?>"><?= e((string) $flash['message']) ?></p>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </form>
 </div>

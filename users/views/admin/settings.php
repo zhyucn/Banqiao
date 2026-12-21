@@ -5,6 +5,7 @@
  *
  * @var array<string, string> $settings
  * @var list<string> $errors
+ * @var list<array{type: string, message: string, placement?: string}> $flashes
  * @var array<string, mixed> $adminUser
  */
 
@@ -34,20 +35,6 @@ $avatarPreviewHtml = avatar_html(
 );
 
 ?>
-<?php if ($errors !== []) : ?>
-    <div class="admin-alert admin-alert-error" role="alert">
-        <span class="admin-alert-icon">!</span>
-        <div>
-            <strong>设置未保存，请修正以下问题</strong>
-            <ul>
-                <?php foreach ($errors as $error) : ?>
-                    <li><?= e($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    </div>
-<?php endif; ?>
-
 <form class="admin-form settings-form" method="post" action="<?= e(url('/admin/settings')) ?>">
     <?= csrf_field() ?>
 
@@ -198,5 +185,19 @@ $avatarPreviewHtml = avatar_html(
     <div class="settings-submit-row">
         <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?>保存全部设置</button>
         <a class="admin-button admin-button-ghost" href="<?= e(url('/')) ?>" target="_blank" rel="noopener"><?= icon('eye') ?>预览前台</a>
+        <?php if ($errors !== []) : ?>
+            <ul class="form-actions-error" role="alert">
+                <?php foreach ($errors as $error) : ?>
+                    <li><?= e($error) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <?php if ($flashes !== []) : ?>
+            <div class="form-actions-flashes" role="status" aria-live="polite">
+                <?php foreach ($flashes as $flash) : ?>
+                    <p class="form-actions-flash form-actions-flash-<?= e((string) $flash['type']) ?>"><?= e((string) $flash['message']) ?></p>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </div>
 </form>

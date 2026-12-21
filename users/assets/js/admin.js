@@ -598,6 +598,74 @@
         });
     }
 
+    function enablePostTagPicker() {
+        var input = document.getElementById('post-tags');
+        var picker = document.querySelector('[data-post-tag-picker]');
+        if (!input || !picker) {
+            return;
+        }
+        var buttons = picker.querySelectorAll('[data-post-tag-option]');
+        var maxTags = 8;
+        var splitTags = function () {
+            var names = [];
+            input.value.split(/[,，]+/).forEach(function (part) {
+                var name = part.trim().replace(/\s+/g, ' ');
+                if (name !== '') {
+                    names.push(name);
+                }
+            });
+            return names;
+        };
+        var findTag = function (names, name) {
+            var key = name.toLowerCase();
+            for (var i = 0; i < names.length; i++) {
+                if (names[i].toLowerCase() === key) {
+                    return i;
+                }
+            }
+            return -1;
+        };
+        var sync = function () {
+            var names = splitTags();
+            Array.prototype.forEach.call(buttons, function (button) {
+                var name = button.getAttribute('data-post-tag-option') || '';
+                var selected = findTag(names, name) !== -1;
+                button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                if (!selected && names.length >= maxTags) {
+                    button.setAttribute('aria-disabled', 'true');
+                    button.setAttribute('title', '最多选择 8 个标签');
+                } else {
+                    button.removeAttribute('aria-disabled');
+                    button.setAttribute('title', '已发布文章 ' + (button.getAttribute('data-post-tag-count') || '0') + ' 篇');
+                }
+            });
+        };
+        Array.prototype.forEach.call(buttons, function (button) {
+            button.addEventListener('click', function () {
+                var name = button.getAttribute('data-post-tag-option') || '';
+                if (name === '') {
+                    return;
+                }
+                var names = splitTags();
+                var index = findTag(names, name);
+                if (index !== -1) {
+                    names.splice(index, 1);
+                } else {
+                    if (names.length >= maxTags) {
+                        return;
+                    }
+                    names.push(name);
+                }
+                input.value = names.join(', ');
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                sync();
+            });
+        });
+        input.addEventListener('input', sync);
+        input.addEventListener('change', sync);
+        sync();
+    }
+
     enableAvatarFallback();
     enableRangeOutputs();
     enableLevers();
@@ -609,5 +677,6 @@
     enablePseudoStaticPresets();
     enableGravatarSourcePicker();
     enableSlugLowercase();
+    enablePostTagPicker();
     initializeEditor();
 }());

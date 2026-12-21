@@ -300,18 +300,18 @@ function csrf_field(): string
 /**
  * 写入一条一次性提示。
  */
-function flash(string $type, string $message): void
+function flash(string $type, string $message, string $placement = ''): void
 {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         return;
     }
-    $_SESSION['_flashes'][] = ['type' => $type, 'message' => $message];
+    $_SESSION['_flashes'][] = ['type' => $type, 'message' => $message, 'placement' => $placement];
 }
 
 /**
  * 取出并清空全部提示。
  *
- * @return list<array{type: string, message: string}>
+ * @return list<array{type: string, message: string, placement?: string}>
  */
 function take_flashes(): array
 {

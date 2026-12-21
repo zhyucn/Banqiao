@@ -580,6 +580,7 @@ final class SettingAdminController extends AdminBaseController
         return $this->render($template, [
             'settings' => $settings,
             'errors' => $errors,
+            'flashes' => take_flashes(),
         ], $title);
     }
 }

@@ -5,6 +5,7 @@
  *
  * @var list<array<string, mixed>> $links
  * @var array<string, int> $counts
+ * @var list<array{type: string, message: string, placement?: string}> $linkFlashes
  */
 
 declare(strict_types=1);
@@ -26,6 +27,13 @@ $linkOrderValue = implode(',', array_column($links, 'id'));
             <a class="admin-button admin-button-ghost" href="<?= e(url('/links')) ?>" target="_blank" rel="noopener"><?= icon('link') ?>查看前台</a>
         </div>
     </header>
+    <?php if (($linkFlashes ?? []) !== []) : ?>
+        <div class="form-actions-flashes admin-link-flashes" role="status" aria-live="polite">
+            <?php foreach ($linkFlashes as $linkFlash) : ?>
+                <p class="form-actions-flash form-actions-flash-<?= e((string) $linkFlash['type']) ?>"><?= e((string) $linkFlash['message']) ?></p>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <p class="settings-card-desc">这里可以手动通过或拒绝申请，也可以对所有链接重新检测；拖动网站卡片可调整顺序，保存功能设置后生效。自动审核与定期检测在左侧设置。</p>
     <details class="admin-link-add">
         <summary class="admin-button admin-button-ghost"><?= icon('plus') ?>手动添加网站</summary>

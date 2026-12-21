@@ -54,7 +54,7 @@ final class FriendLinkAdminController extends AdminBaseController
             $errors[] = '该网站已在友情链接列表或待审核列表中。';
         }
         if ($errors !== []) {
-            flash('error', implode(' ', $errors));
+            flash('error', implode(' ', $errors), 'friend-links');
             redirect('/admin/settings/features?tab=links#friend-links-manage');
         }
 
@@ -69,7 +69,7 @@ final class FriendLinkAdminController extends AdminBaseController
             'check_message' => '手动添加，尚未检测。',
             'approved_at' => now(),
         ]);
-        flash('success', '友情链接已手动添加。');
+        flash('success', '友情链接已手动添加。', 'friend-links');
         redirect('/admin/settings/features?tab=links#friend-links-manage');
     }
 
@@ -80,7 +80,7 @@ final class FriendLinkAdminController extends AdminBaseController
             abort(404);
         }
         FriendLinkRepository::approve($id);
-        flash('success', '友情链接已通过审核。');
+        flash('success', '友情链接已通过审核。', 'friend-links');
         redirect('/admin/settings/features?tab=links#friend-links-manage');
     }
 
@@ -91,7 +91,7 @@ final class FriendLinkAdminController extends AdminBaseController
             abort(404);
         }
         FriendLinkRepository::reject($id);
-        flash('success', '友情链接已拒绝。');
+        flash('success', '友情链接已拒绝。', 'friend-links');
         redirect('/admin/settings/features?tab=links#friend-links-manage');
     }
 
@@ -111,7 +111,7 @@ final class FriendLinkAdminController extends AdminBaseController
         $checked = FriendLinkService::runNow();
         $target = '/admin/settings/features?tab=links#friend-links-manage';
         if ($checked === null) {
-            flash('error', '已有友情链接检测正在进行，请稍后再试。');
+            flash('error', '已有友情链接检测正在进行，请稍后再试。', 'friend-links');
             redirect($target);
         }
         redirect($target);
@@ -123,7 +123,7 @@ final class FriendLinkAdminController extends AdminBaseController
         if (!FriendLinkRepository::delete($id)) {
             abort(404);
         }
-        flash('success', '友情链接已删除。');
+        flash('success', '友情链接已删除。', 'friend-links');
         redirect('/admin/settings/features?tab=links#friend-links-manage');
     }
 }

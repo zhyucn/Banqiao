@@ -2981,6 +2981,43 @@ a.meta-category:hover {
     font-size: 14px;
 }
 
+.login-flashes {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.login-flash {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    color: var(--sage-deep);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.login-flash::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 0 3px rgba(78, 126, 108, 0.12);
+}
+
+.login-flash-error {
+    color: #793c33;
+}
+
+.login-flash-error::before {
+    background: #b55b4e;
+    box-shadow: 0 0 0 3px rgba(181, 91, 78, 0.12);
+}
+
 .login-note {
     display: flex;
     align-items: flex-start;

@@ -197,6 +197,7 @@ final class SecurityAdminController extends AdminBaseController
             'errors' => $errors,
             'passwordErrors' => $passwordErrors,
             'currentRegion' => IpRegion::lookup(Client::ip()),
+            'flashes' => take_flashes(),
         ], '安全中心');
     }
 }

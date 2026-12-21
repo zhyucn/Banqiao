@@ -7,6 +7,7 @@
  * @var list<string> $errors
  * @var list<string> $passwordErrors
  * @var array<string, mixed> $currentRegion
+ * @var list<array{type: string, message: string, placement?: string}> $flashes
  */
 
 declare(strict_types=1);
@@ -14,19 +15,6 @@ declare(strict_types=1);
 ?>
 <div class="admin-columns admin-columns-aside">
     <div class="admin-side-stack">
-        <?php if ($errors !== []) : ?>
-            <div class="admin-alert admin-alert-error" role="alert">
-                <span class="admin-alert-icon">!</span>
-                <div>
-                    <strong>安全设置未保存</strong>
-                    <ul>
-                        <?php foreach ($errors as $error) : ?>
-                            <li><?= e($error) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            </div>
-        <?php endif; ?>
         <section class="admin-card admin-form-card security-settings-card" id="security-settings">
             <header class="admin-card-head admin-card-head-compact">
                 <div>
@@ -97,6 +85,20 @@ declare(strict_types=1);
                 </div>
                 <div class="form-actions">
                     <button class="admin-button admin-button-primary" type="submit"><?= icon('check') ?>保存安全设置</button>
+                    <?php if ($errors !== []) : ?>
+                        <ul class="form-actions-error" role="alert">
+                            <?php foreach ($errors as $error) : ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                    <?php if ($flashes !== []) : ?>
+                        <div class="form-actions-flashes" role="status" aria-live="polite">
+                            <?php foreach ($flashes as $flash) : ?>
+                                <p class="form-actions-flash form-actions-flash-<?= e((string) $flash['type']) ?>"><?= e((string) $flash['message']) ?></p>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </form>
         </section>
@@ -110,19 +112,6 @@ declare(strict_types=1);
                     <h2>修改密码</h2>
                 </div>
             </header>
-            <?php if ($passwordErrors !== []) : ?>
-                <div class="admin-alert admin-alert-error" role="alert">
-                    <span class="admin-alert-icon">!</span>
-                    <div>
-                        <strong>密码未修改</strong>
-                        <ul>
-                            <?php foreach ($passwordErrors as $error) : ?>
-                                <li><?= e($error) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                </div>
-            <?php endif; ?>
             <form class="admin-form" method="post" action="<?= e(url('/admin/security/password')) ?>">
                 <?= csrf_field() ?>
                 <div class="form-field">
@@ -142,6 +131,13 @@ declare(strict_types=1);
                 <small class="form-help" id="security-password-help">新密码至少 10 位，需同时包含字母和数字，且不能与当前密码相同。</small>
                 <div class="form-actions">
                     <button class="admin-button admin-button-primary" type="submit"><?= icon('lock') ?>更新密码并重新登录</button>
+                    <?php if ($passwordErrors !== []) : ?>
+                        <ul class="form-actions-error" role="alert">
+                            <?php foreach ($passwordErrors as $error) : ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
                 </div>
             </form>
         </section>

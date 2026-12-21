@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Banqiao\Users\Controllers;
 
+use DateTimeImmutable;
 use Throwable;
 use Banqiao\System\Controllers\AdminBaseController;
 use Banqiao\System\Csrf;
@@ -66,6 +67,7 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => (string) $post['excerpt'],
             'content' => (string) $post['content'],
             'status' => (string) $post['status'],
+            'published_at' => $this->formatDateTimeLocal((string) ($post['published_at'] ?? '')),
             'category_id' => (int) ($post['category_id'] ?? 0),
             'allow_comments' => (int) $post['allow_comments'],
             'tags' => implode(', ', array_column($tags, 'name')),
@@ -112,12 +114,14 @@ final class PostAdminController extends AdminBaseController
         $categoryId = $categoryId !== null && $categoryId > 0 ? $categoryId : null;
         $allowComments = post_str('allow_comments') === '1' ? 1 : 0;
         $tagsInput = post_str('tags');
+        $publishedAtInput = post_str('published_at');
 
         $form = [
             'title' => $title,
             'excerpt' => $excerpt,
             'content' => $contentInput,
             'status' => $status,
+            'published_at' => $publishedAtInput,
             'category_id' => $categoryId ?? 0,
             'allow_comments' => $allowComments,
             'tags' => $tagsInput,
@@ -156,6 +160,18 @@ final class PostAdminController extends AdminBaseController
             $form['excerpt'] = $excerpt;
         }
 
+        $publishedAt = $existing !== null && (string) ($existing['published_at'] ?? '') !== ''
+            ? (string) $existing['published_at']
+            : null;
+        if ($publishedAtInput !== '') {
+            $parsedPublishedAt = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $publishedAtInput);
+            if ($parsedPublishedAt === false || $parsedPublishedAt->format('Y-m-d\TH:i') !== $publishedAtInput) {
+                $errors[] = '文章日期格式不正确，请填写完整的年月日与时分。';
+            } else {
+                $publishedAt = $parsedPublishedAt->format('Y-m-d H:i:s');
+            }
+        }
+
         $tagNames = [];
         $parts = preg_split('/[,，]+/u', $tagsInput) ?: [];
         if (count($parts) > 40) {
@@ -187,10 +203,7 @@ final class PostAdminController extends AdminBaseController
         }
 
         $now = now();
-        $publishedAt = $existing !== null && $existing['published_at'] !== null
-            ? (string) $existing['published_at']
-            : null;
-        if ($status === 'published' && $publishedAt === null) {
+        if ($publishedAt === null) {
             $publishedAt = $now;
         }
         $data = [
@@ -245,6 +258,7 @@ final class PostAdminController extends AdminBaseController
             'excerpt' => '',
             'content' => '',
             'status' => 'published',
+            'published_at' => date('Y-m-d\TH:i'),
             'category_id' => 0,
             'allow_comments' => 1,
             'tags' => '',
@@ -270,5 +284,15 @@ final class PostAdminController extends AdminBaseController
             'allTags' => TermRepository::tags(),
             'uploadUrl' => url('/admin/upload?csrf=' . rawurlencode(Csrf::token())),
         ], $post === null ? '写文章' : '编辑文章');
+    }
+
+    private function formatDateTimeLocal(string $value): string
+    {
+        if (trim($value) === '') {
+            return date('Y-m-d\TH:i');
+        }
+        $timestamp = strtotime($value);
+
+        return $timestamp === false ? date('Y-m-d\TH:i') : date('Y-m-d\TH:i', $timestamp);
     }
 }

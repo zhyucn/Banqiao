@@ -1372,6 +1372,66 @@ a {
     line-height: 1.55;
 }
 
+.post-tag-picker {
+    margin-top: 8px;
+}
+
+.post-tag-picker-label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--faint);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+
+.post-tag-picker-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.post-tag-option {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    padding: 3px 9px;
+    border: 1px solid rgba(78, 126, 108, 0.16);
+    border-radius: 999px;
+    color: var(--sage-deep);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.55;
+    cursor: pointer;
+    background: rgba(78, 126, 108, 0.06);
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.post-tag-option:hover {
+    border-color: rgba(78, 126, 108, 0.3);
+    color: var(--sage-deep);
+    background: rgba(78, 126, 108, 0.13);
+    transform: translateY(-1px);
+}
+
+.post-tag-option[aria-pressed="true"] {
+    border-color: var(--sage-deep);
+    color: #fff;
+    background: var(--sage-deep);
+}
+
+.post-tag-option[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.post-tag-option small {
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.65;
+}
+
 .form-help a {
     color: var(--sage-deep);
     font-weight: 600;
@@ -1565,6 +1625,10 @@ a {
 .form-actions-flash-warning::before {
     background: #c38862;
     box-shadow: 0 0 0 3px rgba(195, 136, 98, 0.13);
+}
+
+.admin-link-flashes {
+    margin-bottom: 12px;
 }
 
 .admin-form-card {
@@ -2822,6 +2886,7 @@ kbd {
 .settings-submit-row {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     margin-top: 18px;
 }

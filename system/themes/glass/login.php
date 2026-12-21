@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 $loginError = take_form_error('login');
+$loginFlashes = take_flashes();
 require __DIR__ . '/header.php';
 ?>
 <section class="login-panel glass-panel">
@@ -42,6 +43,13 @@ require __DIR__ . '/header.php';
                 </div>
             <?php endif; ?>
             <button class="button button-primary button-block" type="submit"><?= icon('lock') ?>安全登录</button>
+            <?php if ($loginFlashes !== []) : ?>
+                <div class="login-flashes" role="status" aria-live="polite">
+                    <?php foreach ($loginFlashes as $loginFlash) : ?>
+                        <p class="login-flash login-flash-<?= e((string) $loginFlash['type']) ?>"><?= e((string) $loginFlash['message']) ?></p>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </form>
         <p class="login-note"><?= icon('spark') ?>连续 5 次输入错误将暂时锁定登录 15 分钟，以保护账号安全。</p>
         <a class="text-link" href="<?= e(url('/')) ?>"><?= icon('arrow-left') ?>返回博客首页</a>

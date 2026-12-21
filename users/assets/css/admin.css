@@ -1783,11 +1783,27 @@ a {
     margin-bottom: 14px;
 }
 
+.editor-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+
 .editor-card-head h2 {
     margin: 0;
     font-family: var(--font-serif);
     font-size: 22px;
     font-weight: 500;
+}
+
+.editor-card-head .editor-head-error {
+    margin: 0;
+    color: var(--danger);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.55;
 }
 
 .editor-card-head p {

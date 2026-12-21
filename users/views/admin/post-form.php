@@ -64,7 +64,12 @@ foreach ($errors as $error) {
             <section class="admin-card editor-card">
                 <div class="editor-card-head">
                     <div>
-                        <h2>正文内容 <span class="required-mark" aria-hidden="true">*</span></h2>
+                        <div class="editor-card-title">
+                            <h2>正文内容 <span class="required-mark" aria-hidden="true">*</span></h2>
+                            <?php if ($contentErrors !== []) : ?>
+                                <p id="post-content-error" class="form-field-error editor-head-error" role="alert"><?= e(implode(' ', $contentErrors)) ?></p>
+                            <?php endif; ?>
+                        </div>
                         <p>使用 Tiptap 编写。支持标题、字体字号、行距、颜色、对齐、列表、引用、代码块、表格、链接、上下标、撤销重做、全屏与本地图片上传。</p>
                     </div>
                     <span class="editor-tech-badge" title="Tiptap 版本">Tiptap <span class="editor-tech-version"><?= e(BANQIAO_TIPTAP_VERSION) ?></span></span>
@@ -81,9 +86,6 @@ foreach ($errors as $error) {
                         data-editor-placeholder="从这里开始写下你的想法…"
                     ></div>
                     <textarea id="post-content" class="editor-fallback" name="content" rows="20" maxlength="300000" required placeholder="在这里编写正文，支持基础 HTML 标签…"<?= $contentErrors !== [] ? ' aria-invalid="true" aria-describedby="post-content-error"' : '' ?>><?= e((string) $form['content']) ?></textarea>
-                    <?php if ($contentErrors !== []) : ?>
-                        <p id="post-content-error" class="form-field-error" role="alert"><?= e(implode(' ', $contentErrors)) ?></p>
-                    <?php endif; ?>
                     <small class="form-help">图片会保存到本站 <code>content/uploads/</code>，单张不超过 2 MB。所有富文本在保存时都会经过服务端白名单清洗。</small>
                 </div>
             </section>

@@ -68,7 +68,7 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
                     <label class="calendar-style-option">
                         <input id="setting-calendar-heatmap" name="calendar_style" type="radio" value="heatmap"<?= $settings['calendar_style'] === 'heatmap' ? ' checked' : '' ?>>
                         <span class="calendar-style-option-body">
-                            <strong>GitHub 热力图</strong>
+                            <strong>热力图样式</strong>
                             <small>按年显示每天的发布热力图，可切换年份与滑动查看。</small>
                         </span>
                     </label>
@@ -87,7 +87,7 @@ $activeTab = is_string($requestedTab) && isset($styleTabs[$requestedTab]) ? $req
                             <input id="setting-tag-colorful" name="tag_style" type="radio" value="colorful"<?= $tagStyle === 'colorful' ? ' checked' : '' ?>>
                             <span class="calendar-style-option-body">
                                 <strong>彩色标签</strong>
-                                <small>按标签随机生成不同颜色，让侧栏与文章中的标签更有层次。</small>
+                                <small>按标签随机生成不同颜色。</small>
                             </span>
                         </label>
                     </div>

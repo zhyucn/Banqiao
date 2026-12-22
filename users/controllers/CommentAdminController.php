@@ -19,15 +19,22 @@ final class CommentAdminController extends AdminBaseController
         if (!in_array($status, ['pending', 'approved', 'spam'], true)) {
             $status = '';
         }
+        $search = mb_substr(trim(query_str('search')), 0, 80);
         $page = query_int('page', 1);
-        $total = CommentRepository::adminCount($status);
+        $total = CommentRepository::adminCount($status, $search);
         $pagination = pagination($total, 30, $page);
-        $comments = CommentRepository::adminPaginate($status, $pagination['perPage'], $pagination['offset']);
+        $comments = CommentRepository::adminPaginate(
+            $status,
+            $search,
+            $pagination['perPage'],
+            $pagination['offset']
+        );
 
         return $this->render('comments', [
             'comments' => $comments,
             'pagination' => $pagination,
             'status' => $status,
+            'search' => $search,
             'counts' => CommentRepository::counts(),
         ], '评论管理');
     }

@@ -131,14 +131,9 @@ final class CommentRepository
     /**
      * @return list<array<string, mixed>>
      */
-    public static function adminPaginate(string $status, int $limit, int $offset): array
+    public static function adminPaginate(string $status, string $search, int $limit, int $offset): array
     {
-        $where = '1 = 1';
-        $params = [];
-        if (in_array($status, ['pending', 'approved', 'spam'], true)) {
-            $where = 'cm.status = :status';
-            $params['status'] = $status;
-        }
+        [$where, $params] = self::adminFilter($status, $search);
         $statement = Database::pdo()->prepare(
             "SELECT cm.*, p.title AS post_title, p.slug AS post_slug
              FROM comments cm INNER JOIN posts p ON p.id = cm.post_id
@@ -156,16 +151,39 @@ final class CommentRepository
         return $statement->fetchAll();
     }
 
-    public static function adminCount(string $status): int
+    public static function adminCount(string $status, string $search): int
     {
-        if (in_array($status, ['pending', 'approved', 'spam'], true)) {
-            $statement = Database::pdo()->prepare('SELECT COUNT(*) FROM comments WHERE status = :status');
-            $statement->execute(['status' => $status]);
+        [$where, $params] = self::adminFilter($status, $search);
+        $statement = Database::pdo()->prepare(
+            'SELECT COUNT(*) FROM comments cm INNER JOIN posts p ON p.id = cm.post_id WHERE ' . $where
+        );
+        $statement->execute($params);
 
-            return (int) $statement->fetchColumn();
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, string>}
+     */
+    private static function adminFilter(string $status, string $search): array
+    {
+        $where = ['1 = 1'];
+        $params = [];
+        if (in_array($status, ['pending', 'approved', 'spam'], true)) {
+            $where[] = 'cm.status = :status';
+            $params['status'] = $status;
+        }
+        if ($search !== '') {
+            $where[] = '(cm.content LIKE :search_content OR cm.author_name LIKE :search_author '
+                . 'OR cm.author_email LIKE :search_email OR p.title LIKE :search_post_title)';
+            $like = '%' . $search . '%';
+            $params['search_content'] = $like;
+            $params['search_author'] = $like;
+            $params['search_email'] = $like;
+            $params['search_post_title'] = $like;
         }
 
-        return (int) Database::pdo()->query('SELECT COUNT(*) FROM comments')->fetchColumn();
+        return [implode(' AND ', $where), $params];
     }
 
     /**

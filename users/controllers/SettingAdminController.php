@@ -104,6 +104,22 @@ final class SettingAdminController extends AdminBaseController
         'sidebar_card_order',
     ];
 
+    private const STYLE_TAB_KEYS = [
+        'calendar' => ['calendar_style', 'tag_style'],
+        'brand' => ['site_logo', 'site_logo_mode', 'theme_bg_image', 'theme_bg_color'],
+        'appearance' => [
+            'theme_color_text',
+            'theme_color_muted',
+            'theme_color_primary',
+            'theme_color_primary_dark',
+            'theme_color_accent',
+            'theme_card_opacity',
+            'theme_glass_blur',
+            'theme_card_radius',
+            'sidebar_card_order',
+        ],
+    ];
+
     private const FOOTER_DEFAULTS = [
         'footer_left' => '由 Banqiao {version} 驱动',
         'footer_middle' => '用心记录每一段日常',
@@ -535,13 +551,23 @@ final class SettingAdminController extends AdminBaseController
         $input['theme_bg_image'] = $current['theme_bg_image'];
 
         if (post_str('reset_theme') === '1') {
-            foreach (Appearance::DEFAULTS as $key => $default) {
-                $input[$key] = $default;
+            $resetTab = post_str('active_tab');
+            if (!isset(self::STYLE_TAB_KEYS[$resetTab])) {
+                $resetTab = 'calendar';
             }
-            $input['calendar_style'] = setting('calendar_style', 'month') === 'heatmap' ? 'heatmap' : 'month';
-            $input['tag_style'] = 'default';
+            $input = array_merge($current, [
+                'calendar_style' => setting('calendar_style', 'month'),
+                'tag_style' => setting('tag_style', 'default'),
+            ]);
+            foreach (self::STYLE_TAB_KEYS[$resetTab] as $key) {
+                $input[$key] = match ($key) {
+                    'calendar_style' => 'month',
+                    'tag_style' => 'default',
+                    default => Appearance::DEFAULTS[$key],
+                };
+            }
             SettingRepository::updateMany($input);
-            flash('success', '样式已恢复默认。');
+            flash('success', '当前选项卡已恢复默认样式。');
             redirect($this->tabbedPath('/admin/settings/style', ['calendar', 'brand', 'appearance']));
         }
 

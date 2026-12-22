@@ -1,8 +1,8 @@
-# Banqiao 0.4.33
+# Banqiao 0.4.36
 
 Banqiao 是一个使用 **PHP + MySQL** 编写的轻量博客程序，面向个人写作、长期归档和低依赖部署。项目不使用运行时框架或 Composer 依赖：核心由 `system/classes` 中的 `final class` 静态服务、Repository、PDO 和原生 PHP 模板组成，前后台共用同一个入口和路由表。
 
-> 当前版本：**0.4.33**。版本号以根目录 `VERSION` 为唯一版本源。
+> 当前版本：**0.4.36**。版本号以根目录 `VERSION` 为唯一版本源。
 >
 > 本文档随**纯净安装包**分发。安装包不包含 `docs/`、`tests/`、示例截图、`system/config.php` 和安装锁；这些内容在源码仓库中的用途见“源码仓库附加文件”。
 
@@ -95,6 +95,7 @@ php -d extension=gd -S 127.0.0.1:8088 -t . router.php
 - **0.4.31 修复 Tiptap 复制粘贴换段与编辑器校验布局，优化分类、标签、安全中心与站点设置的提示位置；新增别名自动小写、彩色标签、常用标签快捷选择、文章日期自定义日历与时间弹层、未来日期自动定时发送、文章状态按钮和 Tiptap 清除格式按钮，并移除基础设置中的“预览前台”按钮；数据库结构未变更**。从 0.4.30 升级可备份后直接替换程序文件，无需运行迁移脚本。
 - **0.4.32 新增评论自动邮件回复、Sitemap、文章置顶、文章阅读次数和评论审核按钮，改进评论邮件模板与占位符说明、SMTP/POP3/IMAP 连接测试提示和设置项名称；数据库新增文章置顶范围与评论邮件通知字段**。从 0.4.31 升级请备份后运行 `php scripts/migrate.php`，已有文章默认不置顶，已有评论默认不接收邮件回复；迁移脚本也会更新未修改的旧版评论邮件默认模板，自定义模板不会被覆盖。
 - **0.4.33 将“默认标签”更名为“传统标签”并设为默认选项；修复“仅展示 Logo”模式仍显示站点标题的问题，未上传图片时只显示默认 Banqiao 字母标记；数据库结构未变更**。从 0.4.32 升级可备份后直接替换程序文件，无需运行迁移脚本；已有站点的标签样式设置保持不变。
+- **0.4.36 后台评论管理支持搜索并改为桌面端每排四列；站点设置 → 样式的“GitHub 热力图”更名为“热力图样式”，“彩色标签”说明精简，四个样式选项框尺寸统一；“恢复默认样式”改为仅重置当前选项卡**。从 0.4.33 升级可备份后直接替换程序文件，无需运行迁移脚本。
 
 ## 4. 架构与请求生命周期
 
@@ -288,7 +289,7 @@ Banqiao/
 ├── CHANGELOG.md  # 版本变更记录。
 ├── LICENSE  # 项目 MIT 许可证；第三方许可证见 vendor 目录。
 ├── README.md  # 本文档：安装、文件结构、变量、路由、接口、函数、SQL、数据与网络组件参考。
-├── VERSION  # 唯一版本源；当前版本 0.4.33。
+├── VERSION  # 唯一版本源；当前版本 0.4.36。
 ├── index.php  # 唯一 HTTP 入口：引导、到期友链复查、文章 URL 解析、路由分发与异常处理。
 ├── router.php  # PHP 内置服务器开发路由：拦截私有路径、静态资源直通、转交安装器或 index.php。
 └── web.config  # IIS 的 URL Rewrite、默认文档、隐藏文件与私有目录访问保护。
@@ -375,7 +376,7 @@ Banqiao 的“变量插值”分为四类：URL 模板、页脚文本、路由�
 
 | 占位符 | 替换值 | 说明 |
 | --- | --- | --- |
-| `{version}` | `BANQIAO_VERSION` | 当前 Banqiao 版本，例如 `0.4.33`。 |
+| `{version}` | `BANQIAO_VERSION` | 当前 Banqiao 版本，例如 `0.4.36`。 |
 | `{year}` | `date('Y')` | 服务器当前年份（受 `app.timezone` 影响）。 |
 
 替换后文本先 `trim()`，再由 `footer_html()` 处理：支持 Markdown 风格链接 `[文字](https://example.com)` 和安全 HTML 链接（如 `<a href="https://example.com">文字</a>`），并保留换行。链接地址只允许 `http(s)`、`mailto`、站内相对路径或 `#`；`javascript:` 等危险协议会被移除。三栏都为空时页脚整体隐藏。其他花括号内容不会被求值，也不会执行 PHP。默认值为 `由 Banqiao {version} 驱动`、`用心记录每一段日常`、`© {year} 保留所有权利`。
@@ -947,7 +948,7 @@ php scripts/recheck-links.php
 
 ## 15. 版本与许可
 
-- 当前版本：`0.4.33`（2026-12-22）；版本记录见 [CHANGELOG.md](CHANGELOG.md)。
+- 当前版本：`0.4.36`（2026-12-22）；版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 - 项目代码采用 [MIT License](LICENSE)；Tiptap、ProseMirror 与 linkifyjs 的 MIT 许可证保留在 `users/assets/vendor/tiptap/`。
 - `system/certs/cacert.pem` 是 Mozilla CA 证书包，按 MPL 2.0 再分发；许可声明保留在该文件头部（<https://mozilla.org/MPL/2.0/>）。
 - 版本号由 `VERSION` 文件统一提供；`system/bootstrap.php` 读取并定义 `BANQIAO_VERSION`，前台页脚、后台、安装器和配置统一使用。

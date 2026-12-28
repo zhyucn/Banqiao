@@ -1,0 +1,79 @@
+# ============================================================
+# Banqiao Nginx 站点配置示例（PHP 8.x + PHP-FPM）
+# 用法：复制到 /etc/nginx/conf.d/banqiao.conf，按实际修改
+#       server_name、root、fastcgi_pass，然后 nginx -t && nginx -s reload。
+# 说明：使用兼容模式时连接已可用；“漂亮链接”默认关闭，可在后台“SEO优化”页开启后由 try_files 把路径交给 index.php。
+# 漂亮链接规则：文章 /post/{文章ID}.html（ID 从 1 开始）、分类 /category/{别名}、
+#               日历 /archive/{年-月-日}、标签 /tag/{别名}；下方 try_files 已统一覆盖。
+# ============================================================
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name knmo.cn www.knmo.cn;
+
+    # 站点根目录：指向包含 index.php、system、users、install 的目录。
+    root /var/www/banqiao;
+    index index.php;
+
+    charset utf-8;
+    client_max_body_size 8m;
+
+    # 基础安全响应头（PHP 页面内也会发送，这里覆盖静态资源）。
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # 漂亮链接核心规则：真实文件直接返回，其余交给入口控制器并带上原始路径。
+    location / {
+        try_files $uri $uri/ /index.php?r=$uri&$args;
+    }
+
+    # RSS 友好地址：/rss.xml 交给入口控制器。
+    location = /rss.xml {
+        rewrite ^ /index.php?r=rss last;
+    }
+
+    # Sitemap 友好地址：/sitemap.xml 交给入口控制器（后台“SEO优化 → 启用 Sitemap”开启时输出）。
+    location = /sitemap.xml {
+        rewrite ^ /index.php?r=sitemap.xml last;
+    }
+
+    # 禁止直接访问系统类库、后台布局与页面模板（必须由程序包含执行）。
+    location ~ ^/system/(lib|admin/layout|admin/pages)/ {
+        deny all;
+        return 403;
+    }
+
+    # 配置文件仅由 PHP 加载，禁止通过 HTTP 下载；上传目录禁止访问脚本文件；隐藏文件一律拒绝。
+    location = /users/config.php {
+        deny all;
+        return 403;
+    }
+    location ~* ^/users/uploads/.*\.(php|phtml|phar|cgi|pl|py|sh)$ {
+        deny all;
+        return 403;
+    }
+    location ~ /\.(?!well-known) {
+        deny all;
+        return 403;
+    }
+
+    # PHP 交给 PHP-FPM；不存在或非 .php 的请求直接 404。
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+    }
+
+    # 静态资源缓存：带 ?v= 版本号的 CSS/JS 可长期缓存。
+    location ~* \.(css|js|png|jpg|jpeg|gif|webp|svg|ico|woff2?)$ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
+        access_log off;
+    }
+}

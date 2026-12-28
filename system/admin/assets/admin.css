@@ -1,0 +1,962 @@
+/*
+ * Banqiao 后台样式表（system/admin/assets/admin.css）
+ * 设计语言：与前台一致的海蓝 #3c6694 + 珍珠白 #f4f4f4 液态玻璃 UI：玻璃层独立为 ::before 伪元素，使用 1.5px 白色内圈、低不透明度渐变与 backdrop-filter 模糊；不引入彩色光晕、色块、装饰图片，也不使用 SVG 折射/位移滤镜。
+ * 结构：变量 → 基础 → 玻璃组件 → 外壳/顶栏/侧栏 → 页面头部 → 面板/表格/徽标 → 表单 → 编辑器 → 登录页 → 响应式 → 减少动效。
+ */
+
+/* ========== 1. 设计变量 ========== */
+:root {
+  --color-bg: #f4f4f4;                           /* 页面背景：珍珠白 */
+  --color-ink: #22323f;                          /* 主文字：深灰蓝 */
+  --color-ink-soft: #445768;                     /* 次级文字 */
+  --color-muted: #6b7b88;                        /* 辅助文字 */
+  --color-accent: #3c6694;                       /* 主题强调色：海蓝 */
+  --color-accent-deep: #2f547e;                  /* 强调色悬停：海蓝加深一档 */
+  --color-accent-soft: rgba(60, 102, 148, .1);   /* 强调色浅底：海蓝 10% */
+  --color-accent-tint: rgba(60, 102, 148, .22);  /* 强调色淡描边：海蓝 22% */
+  --color-line: rgba(60, 102, 148, .16);         /* 描边与分隔线：海蓝淡线 */
+  --color-line-soft: rgba(60, 102, 148, .09);    /* 浅分隔线：海蓝淡线 */
+  --color-surface: rgba(244, 244, 244, .55);     /* 玻璃底：珍珠白半透明 */
+  --color-surface-strong: rgba(244, 244, 244, .82); /* 强调底：珍珠白半透明加强 */
+  --color-danger: #9b3b3b;                       /* 危险/错误文字 */
+  --color-danger-bg: rgba(155, 59, 59, .07);     /* 错误提示底色 */
+  --color-success: #2f5d4a;                      /* 成功文字 */
+  --color-success-bg: rgba(47, 93, 74, .07);     /* 成功提示底色 */
+  --color-warn: #7a5a22;                         /* 待审文字 */
+  --color-warn-bg: rgba(122, 90, 34, .09);       /* 待审底色 */
+  --glass-hairline: rgba(60, 102, 148, .16);     /* 玻璃外沿线：1px 海蓝淡描边 */
+  --glass-blur: 18px;                            /* 玻璃层背景模糊半径：18px 通透雾化 */
+  --glass-saturate: 1.6;                         /* 玻璃层饱和度提升：背景更清透 */
+  --glass-fill: linear-gradient(160deg, rgba(255, 255, 255, .58) 0%, rgba(244, 244, 244, .34) 46%, rgba(244, 244, 244, .2) 100%), linear-gradient(180deg, rgba(60, 102, 148, .12) 0%, rgba(60, 102, 148, .05) 100%); /* 玻璃底色：低不透明度珍珠白高光 + 海蓝极淡磨砂底 */
+  --glass-ring: inset 0 0 0 1.5px rgba(255, 255, 255, .72), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(60, 102, 148, .12); /* 玻璃内衬：1.5px 等宽白色亮圈 + 上下内高光 */
+  --glass-shadow: 0 2px 8px rgba(60, 102, 148, .16), 0 18px 44px -16px rgba(60, 102, 148, .26); /* 玻璃投影：近距 2px 8px 悬浮影 + 大扩散海蓝柔影 */
+  --glass-bounce: cubic-bezier(.22, 1.9, .36, 1); /* 玻璃回弹曲线：先过冲再回落 */
+  --glass-button-bounce: cubic-bezier(.34, 1.56, .64, 1); /* 按钮缩放回弹曲线 */
+  --radius-sm: 10px;                             /* 小圆角 */
+  --radius-md: 14px;                             /* 中圆角 */
+  --radius-lg: 20px;                             /* 大圆角 */
+  --radius-pill: 999px;                          /* 胶囊圆角 */
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif; /* 中文优先字体 */
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace; /* 等宽字体 */
+  --ease: cubic-bezier(.22, 1, .36, 1);          /* 统一缓动 */
+}
+
+/* ========== 2. 基础重置 ========== */
+/* 全局盒模型：尺寸包含内边距与边框。 */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* 页面基础：珍珠白背景、深灰蓝文字、中文优先字体。 */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 链接：继承颜色、去下划线，悬停变为强调色。 */
+a { color: inherit; text-decoration: none; transition: color .2s var(--ease); }
+a:hover { color: var(--color-accent); }
+
+/* 图片：宽度自适应。 */
+img { max-width: 100%; height: auto; display: block; }
+
+/* 键盘焦点：统一清晰外圈。 */
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 6px; }
+
+/* 读屏器专用隐藏文字。 */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* 跳转链接：聚焦时出现在左上角。 */
+.skip-link { position: fixed; top: 10px; left: 10px; z-index: 100; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-bg); transform: translateY(-160%); transition: transform .2s var(--ease); }
+.skip-link:focus { transform: translateY(0); color: var(--color-bg); }
+
+/* 行内代码：浅底小圆角等宽字。 */
+code { padding: 2px 6px; border-radius: 6px; background: var(--color-accent-soft); color: var(--color-accent-deep); font-family: var(--font-mono); font-size: .9em; }
+
+/* ========== 3. 玻璃通用组件 ========== */
+/* 玻璃卡片与玻璃条本体：只负责布局、圆角与独立层叠上下文（isolation），自身不直接绘制背景、滤镜或投影，避免成为后代玻璃的 backdrop root。 */
+.glass-card, .glass-bar {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 玻璃层（::before）：沉在内容下方（z-index:-1），负责低不透明度珍珠白/海蓝渐变底、1.5px 白色内圈、海蓝柔影与 18px 背景模糊；不挂 SVG 位移/折射滤镜，文字始终锐利。 */
+.glass-card::before, .glass-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-ring), 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  transition: scale .46s var(--glass-bounce), box-shadow .36s var(--ease);
+  will-change: backdrop-filter;
+}
+
+/* 玻璃按钮：胶囊形、珍珠白半透明底、1.5px 白色内圈与海蓝外沿，悬停微鼓、按下压扁并带弹簧回弹。 */
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: 1px solid var(--color-accent-tint);
+  border-radius: var(--radius-pill);
+  background: rgba(244, 244, 244, .55);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--glass-ring), 0 2px 8px rgba(60, 102, 148, .14);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  transition: transform .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease), scale .36s var(--glass-button-bounce);
+}
+.glass-btn:hover { transform: translateY(-1px); scale: 1.03; border-color: var(--color-accent); color: var(--color-accent); box-shadow: var(--glass-ring), 0 6px 16px rgba(60, 102, 148, .18); }
+.glass-btn:active { transform: translateY(0); scale: .96; }
+
+/* 主按钮：海蓝底、珍珠白字，保留白色内高光与回弹手感。 */
+.glass-btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 14px rgba(60, 102, 148, .24); }
+.glass-btn-primary:hover { background: var(--color-accent-deep); border-color: var(--color-accent-deep); color: var(--color-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 8px 20px rgba(60, 102, 148, .3); }
+
+/* 文字链接：海蓝并带下划线，用于表格内的编辑/查看操作。 */
+.text-link { color: var(--color-accent); font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.text-link:hover { color: var(--color-accent-deep); }
+.text-link-strong { color: var(--color-ink); font-weight: 600; }
+.text-link-strong:hover { color: var(--color-accent); }
+
+/* 危险文字按钮：无背景，仅文字为深红并带下划线，与普通操作区分。 */
+.text-danger { padding: 0; border: 0; background: transparent; color: var(--color-danger); font-family: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.text-danger:hover { color: #7d2c2c; }
+
+/* 行内表单：让按钮/链接排在同一行。 */
+.inline-form { display: inline-flex; align-items: center; margin: 0; }
+
+/* ========== 4. 后台外壳、顶栏与侧栏 ========== */
+/* 后台外壳：居中宽屏，左右留白。 */
+.admin-shell { width: min(1440px, calc(100% - 40px)); margin: 0 auto; padding: 22px 0 30px; }
+
+/* 顶栏：左侧品牌、右侧操作，岛式液态玻璃条两端对齐；玻璃模糊 30px，底色更通透。 */
+.admin-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; border-radius: var(--radius-lg); margin-bottom: 20px; --glass-blur: 30px; --glass-saturate: 1.3; --glass-fill: linear-gradient(165deg, rgba(255, 255, 255, .54) 0%, rgba(244, 244, 244, .3) 52%, rgba(244, 244, 244, .18) 100%), linear-gradient(180deg, rgba(60, 102, 148, .14) 0%, rgba(60, 102, 148, .05) 100%); }
+.admin-brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 700; }
+.admin-brand:hover { color: inherit; }
+.admin-brand-mark { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--color-accent); color: var(--color-bg); font-size: 17px; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
+.admin-brand-text small { margin-left: 6px; color: var(--color-muted); font-size: 12px; font-weight: 500; }
+/* 程序版本号徽标：紧跟“管理后台”之后的小胶囊，读取 VERSION 文件显示 vX.Y.Z。 */
+.admin-version { display: inline-flex; align-items: center; margin-left: 5px; padding: 1px 7px; border: 1px solid var(--color-accent-tint); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent); font-size: 11px; font-weight: 700; line-height: 1.5; vertical-align: 1px; }
+.admin-top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.admin-user { color: var(--color-muted); font-size: 13px; }
+
+/* 后台两栏：左侧固定导航，右侧主内容。 */
+.admin-layout { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 20px; align-items: start; }
+
+/* 侧栏导航卡片：粘性定位，长页面滚动时保持可见。 */
+.admin-sidebar { position: sticky; top: 16px; padding: 10px; border-radius: var(--radius-lg); }
+.admin-nav { display: flex; flex-direction: column; gap: 4px; }
+
+/* 导航项：两行文字（标题 + 描述），选中态使用浅石板蓝底与深色文字。 */
+.admin-nav-link { display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; border-radius: var(--radius-md); color: var(--color-ink-soft); transition: background-color .2s var(--ease), color .2s var(--ease), transform .2s var(--ease), scale .36s var(--glass-button-bounce); }
+.admin-nav-link:hover { background: var(--color-accent-soft); color: var(--color-accent); transform: translateX(2px); scale: 1.02; }
+.admin-nav-link:active { scale: .97; }
+.admin-nav-link.is-active { background: var(--color-accent); color: var(--color-bg); box-shadow: 0 8px 18px rgba(60, 102, 148, .16); }
+.admin-nav-title { font-size: 14px; font-weight: 700; }
+.admin-nav-desc { font-size: 11.5px; opacity: .72; }
+.admin-main { min-width: 0; }
+
+/* ========== 5. 页面标题、提示与统计卡片 ========== */
+/* 页面头部：左侧 h1 与说明，右侧操作按钮。 */
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+.page-head h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.35; letter-spacing: .02em; }
+.page-head p { margin: 0; color: var(--color-muted); font-size: 13.5px; }
+/* 设置页胶囊切换：用于“样式与功能 / Gravatar 头像 / 友情链接 / 评论安全 / 邮件自动回复 / 网站安全 / SEO优化”七个设置页之间的顶部切换；等宽七段胶囊轨道，内含独立海蓝滑块。 */
+.settings-pill { position: relative; display: inline-grid; grid-template-columns: repeat(7, minmax(0, 1fr)); max-width: 100%; margin-bottom: 10px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--radius-pill); background: rgba(244, 244, 244, .66); box-shadow: inset 0 1px 2px rgba(34, 50, 63, .1); }
+/* 胶囊选项：作为可点击链接进入对应设置页，位于滑块上层；文字颜色随选中态平滑渐变，不瞬间切换。 */
+.settings-pill-link { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; padding: 7px 14px; border-radius: var(--radius-pill); color: var(--color-ink-soft); font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; white-space: nowrap; transition: color .26s var(--ease); }
+/* 悬停态：未选中项文字变为强调色，提示可点击切换到另一设置页。 */
+.settings-pill-link:hover { color: var(--color-accent); }
+/* 选中态：当前页文字变为珍珠白，与海蓝滑块形成清晰对比；具体高亮文字由相邻规则保证。 */
+.settings-pill-link.is-active { color: var(--color-bg); }
+/* 键盘聚焦：在选项外侧绘制海蓝焦点圈，保证无鼠标操作时可见当前焦点。 */
+.settings-pill-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* 独立滑动底板：海蓝胶囊滑块默认停在左侧第一项，由 data-active 控制 translateX 平移到对应项，避免背景色生硬跳变；七等分宽度扣除轨道内边距误差。 */
+.settings-pill-slider { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(14.2857% - 1.14px); border-radius: var(--radius-pill); background: var(--color-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 8px rgba(60, 102, 148, .22); pointer-events: none; transition: transform .3s var(--glass-button-bounce); }
+/* 中间“Gravatar 头像”为当前页时：滑块向右平移一个自身宽度，带回弹曲线平滑覆盖第二项。 */
+.settings-pill[data-active="avatar"] .settings-pill-slider { transform: translateX(100%); }
+/* 第三项“友情链接”为当前页时：滑块向右平移两个自身宽度，平滑覆盖第三项。 */
+.settings-pill[data-active="links"] .settings-pill-slider { transform: translateX(200%); }
+/* 第四项“评论安全”为当前页时：滑块向右平移三个自身宽度，平滑覆盖第四项。 */
+.settings-pill[data-active="comment-guard"] .settings-pill-slider { transform: translateX(300%); }
+/* 第五项“邮件自动回复”为当前页时：滑块向右平移四个自身宽度，平滑覆盖第五项。 */
+.settings-pill[data-active="mail-reply"] .settings-pill-slider { transform: translateX(400%); }
+/* 第六项“网站安全”为当前页时：滑块向右平移五个自身宽度，平滑覆盖第六项；随后第七项“SEO优化”继续平移至第六个自身宽度。 */
+.settings-pill[data-active="security"] .settings-pill-slider { transform: translateX(500%); }
+/* 第七项“SEO优化”为当前页时：滑块向右平移六个自身宽度，平滑覆盖第七项。 */
+.settings-pill[data-active="seo"] .settings-pill-slider { transform: translateX(600%); }
+/* 胶囊悬停：外侧叠加淡强调色光晕，提示整组控件可以左右切换。 */
+.settings-pill:hover { border-color: var(--color-accent-tint); box-shadow: inset 0 1px 2px rgba(34, 50, 63, .1), 0 0 0 3px var(--color-accent-soft); }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* 提示消息：按类型使用低饱和底色与描边。 */
+.flash-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.flash-item { margin: 0 0 14px; padding: 10px 16px; border-radius: var(--radius-md); border: 1px solid var(--color-line); font-size: 13.5px; }
+.flash-list .flash-item { margin-bottom: 0; }
+.flash-success { background: var(--color-success-bg); color: var(--color-success); border-color: rgba(47, 93, 74, .22); }
+.flash-error { background: var(--color-danger-bg); color: var(--color-danger); border-color: rgba(155, 59, 59, .24); }
+.flash-info { background: var(--color-accent-soft); color: var(--color-accent); }
+
+/* 统计卡片网格：三列等宽（已发布文章、草稿、待审留言），窄屏自动折行。 */
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.stat-card { display: flex; flex-direction: column; gap: 2px; padding: 18px 20px; border-radius: var(--radius-lg); }
+.stat-value { color: var(--color-accent); font-size: 30px; font-weight: 800; line-height: 1.25; letter-spacing: .01em; }
+.stat-label { color: var(--color-ink); font-size: 14px; font-weight: 700; }
+.stat-hint { color: var(--color-muted); font-size: 12px; }
+
+/* 仪表盘服务器状态卡片：固定位于仪表盘最下方（最近文章与最新留言之后），展示常用服务器与运行环境指标。 */
+.server-status-card { padding-bottom: 20px; }
+/* 卡片标题右侧更新提示：说明状态数据在每次打开仪表盘时实时采集。 */
+.server-status-refresh { color: var(--color-muted); font-size: 12px; line-height: 1.5; white-space: nowrap; }
+/* 状态网格：桌面端四列等宽，同行卡片高度自动拉伸一致。 */
+.server-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* 单个状态项：玻璃内嵌小卡片，纵向排列名称、主要数值、辅助说明与可选进度条。 */
+.server-status-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 13px 14px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-md); background: rgba(244, 244, 244, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85); }
+/* 指标名称：小号灰蓝文字，保持各卡片标题层级统一。 */
+.server-status-label { color: var(--color-muted); font-size: 12px; font-weight: 600; line-height: 1.4; }
+/* 主要数值：加粗深色文字，长内容（数据库版本、Web 软件名等）允许自动换行不撑破卡片。 */
+.server-status-value { color: var(--color-ink); font-size: 18px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+/* 辅助说明：固定落在卡片底部，长地址与容量说明自动换行。 */
+.server-status-hint { margin-top: auto; color: var(--color-muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+/* 资源使用率进度条：原生 progress 统一成细圆角条，浅色轨道 + 海蓝填充，各浏览器外观一致。 */
+.server-status-meter { display: block; width: 100%; height: 6px; margin-top: 5px; border: 0; border-radius: var(--radius-pill); background: var(--color-line-soft); overflow: hidden; appearance: none; -webkit-appearance: none; }
+/* WebKit 内核进度条轨道与填充。 */
+.server-status-meter::-webkit-progress-bar { border-radius: var(--radius-pill); background: var(--color-line-soft); }
+.server-status-meter::-webkit-progress-value { border-radius: var(--radius-pill); background: var(--color-accent); }
+/* Firefox 进度条填充。 */
+.server-status-meter::-moz-progress-bar { border-radius: var(--radius-pill); background: var(--color-accent); }
+
+/* ========== 6. 面板、表格与徽标 ========== */
+/* 面板：后台主要的内容卡片，纵向间距统一。 */
+.panel { margin-bottom: 18px; padding: 22px 24px; border-radius: var(--radius-lg); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.panel-head h2, .panel-title { margin: 0; font-size: 17px; line-height: 1.4; }
+.panel-title { margin: 4px 0 14px; padding-left: 11px; border-left: 3px solid var(--color-accent); }
+.panel-desc { margin: -6px 0 16px; color: var(--color-muted); font-size: 13px; }
+.panel-link { color: var(--color-accent); font-size: 13px; font-weight: 600; }
+.panel-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.panel-empty { margin: 6px 0 0; color: var(--color-muted); font-size: 13.5px; }
+.panel > .panel-empty:first-child { margin-top: 0; }
+
+/* 表格容器：内容过宽时横向滚动，避免撑破布局。 */
+.table-wrap { width: 100%; overflow-x: auto; }
+
+/* 后台表格：保留语义化 thead/tbody/th，行间以浅分隔线区分。 */
+.admin-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.admin-table th { padding: 9px 10px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: 12.5px; font-weight: 600; text-align: left; white-space: nowrap; }
+.admin-table td { padding: 11px 10px; border-bottom: 1px solid var(--color-line-soft); vertical-align: middle; }
+.admin-table tbody tr:last-child td { border-bottom: 0; }
+.admin-table tbody tr { transition: background-color .18s var(--ease); }
+.admin-table tbody tr:hover { background: rgba(60, 102, 148, .03); }
+.cell-title { min-width: 180px; max-width: 360px; }
+.cell-slug { display: block; color: var(--color-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell-actions { white-space: nowrap; }
+.cell-actions > * { margin-right: 10px; }
+.cell-actions > *:last-child { margin-right: 0; }
+
+/* 状态徽标：胶囊形小字，按发布/定时发送/草稿/待审/通过/垃圾区分底色。 */
+.badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge-publish, .badge-approved { background: var(--color-success-bg); color: var(--color-success); }
+.badge-scheduled { background: var(--color-accent-soft); color: var(--color-accent-deep); }
+.badge-draft, .badge-pending { background: var(--color-warn-bg); color: var(--color-warn); }
+.badge-spam { background: var(--color-danger-bg); color: var(--color-danger); }
+
+/* 筛选条：玻璃卡片内两组胶囊筛选按钮。 */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-lg); }
+.filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-pill { padding: 6px 14px; border-radius: var(--radius-pill); color: var(--color-ink-soft); font-size: 13px; font-weight: 600; transition: background-color .2s var(--ease), color .2s var(--ease); }
+.filter-pill:hover { background: var(--color-accent-soft); color: var(--color-accent); }
+.filter-pill.is-active { background: var(--color-accent); color: var(--color-bg); }
+/* 留言搜索表单：与状态筛选同一行靠右排列，输入框为玻璃胶囊底，聚焦显示海蓝描边与浅外圈。 */
+.comment-search-form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* 搜索输入框：紧凑胶囊，占满可用宽度但不超过 240px，避免窄屏挤压状态筛选按钮。 */
+.comment-search-input {
+  width: 240px;
+  max-width: 100%;
+  padding: 5px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: rgba(244, 244, 244, .62);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.comment-search-input:hover { border-color: var(--color-accent-tint); }
+.comment-search-input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+.comment-search-input::placeholder { color: var(--color-muted); }
+/* 搜索/清除按钮：比常规玻璃按钮略紧凑，与输入框高度对齐。 */
+.comment-search-form .glass-btn { padding: 4px 13px; font-size: 12.5px; }
+
+/* 后台分页：按钮与页码信息居中排列。 */
+.admin-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
+.admin-pagination-info { color: var(--color-muted); font-size: 13px; }
+
+/* 两栏面板：分类与标签管理并排展示，窄屏改为单列。 */
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.two-col .panel { margin-bottom: 0; }
+
+/* 添加表单：字段纵向排列，用于分类/标签新增。 */
+.inline-add-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line-soft); }
+
+/* ========== 7. 表单控件 ========== */
+/* 表单字段：标签在上、控件在下，纵向排列。 */
+.form-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.form-field-full { grid-column: 1 / -1; }
+.form-field label, .field-label { color: var(--color-ink-soft); font-size: 13px; font-weight: 600; }
+.field-hint { margin: 2px 0 0; color: var(--color-muted); font-size: 12.5px; }
+
+/* 输入框、下拉框与文本域：珍珠白半透明磨砂底、海蓝细描边，聚焦时海蓝描边加浅外圈。 */
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: rgba(244, 244, 244, .62);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.65;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.form-field textarea { resize: vertical; }
+.form-field input:hover, .form-field select:hover, .form-field textarea:hover { border-color: var(--color-accent-tint); }
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+.form-field input::placeholder, .form-field textarea::placeholder { color: var(--color-muted); }
+.form-field input[type="checkbox"] { width: 16px; height: 16px; padding: 0; accent-color: var(--color-accent); }
+
+/* 表单网格：两列等宽布局，用于设置页等密集表单。 */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 20px; }
+
+/* 复选框行：复选框与说明文字在同一行并垂直居中。 */
+.check-field { display: flex; align-items: flex-start; gap: 9px; color: var(--color-ink-soft); font-size: 13.5px; cursor: pointer; }
+.check-field input { margin-top: 3px; accent-color: var(--color-accent); }
+
+/* 表单操作区：按钮与提示横向排列。 */
+.form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+
+/* 设置页卡片间距。 */
+.settings-form { margin-bottom: 18px; }
+
+/* ========== 8. 文章编辑器页面 ========== */
+/* 编辑布局：左侧宽编辑器、右侧窄发布设置，设置栏粘性跟随。 */
+.editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; align-items: start; }
+.editor-main { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border-radius: var(--radius-lg); }
+.editor-side { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 13px; padding: 20px; border-radius: var(--radius-lg); }
+.editor-side-title { margin: 0 0 2px; font-size: 16px; }
+.editor-save { width: 100%; margin-top: 4px; padding: 10px 18px; }
+/* 编辑器侧栏的胶囊分段字段容器：纵向排版标签、分段按钮与说明文字；不复用 .form-field 以免其输入框规则覆盖隐藏单选框。 */
+.editor-pill-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+/* 发布设置-状态分段按钮：占满侧栏宽度，三段等分（发布 / 草稿 / 定时发送）；选中不同状态时滑块平滑平移，文字颜色同步过渡。 */
+.editor-status-segment { display: grid; width: 100%; }
+/* 状态选项：去掉最小宽度限制并收紧左右内边距，确保“发布 / 草稿 / 定时发送”在窄侧栏中完整居中显示。 */
+.editor-status-segment .style-segment-option { min-width: 0; padding: 5px 6px; }
+/* 草稿（第二项）选中态：独立海蓝滑块向右平移一个自身宽度。 */
+.editor-status-segment .style-segment-input[value="draft"]:checked ~ .style-segment-slider { transform: translateX(100%); }
+/* 定时发送（第三项）选中态：独立海蓝滑块向右平移两个自身宽度。 */
+.editor-status-segment .style-segment-input[value="scheduled"]:checked ~ .style-segment-slider { transform: translateX(200%); }
+
+/* 置顶方式三段分段按钮：占满侧栏宽度，三等分；三项文字依次为不置顶 / 分类置顶 / 全局置顶。 */
+.editor-pin-segment { display: grid; width: 100%; }
+/* 置顶第二项“分类置顶”选中态：滑块向右平移一个自身宽度。 */
+.editor-pin-segment .style-segment-input[value="category"]:checked ~ .style-segment-slider { transform: translateX(100%); }
+/* 置顶第三项“全局置顶”选中态：滑块向右平移两个自身宽度。 */
+.editor-pin-segment .style-segment-input[value="global"]:checked ~ .style-segment-slider { transform: translateX(200%); }
+/* 禁用选项（未选择分类时的“分类置顶”）：文字与悬停均保持浅灰、降低透明度并显示禁止指针，提示当前不可选择。 */
+.style-segment-input:disabled + .style-segment-option,
+.style-segment-input:disabled + .style-segment-option:hover { color: var(--color-muted); opacity: .4; cursor: not-allowed; }
+
+/* 常用标签区域：位于标签输入框下方，与输入框之间留出紧凑间距。 */
+.editor-common-tags { margin-top: 2px; }
+/* 常用标签标题行：左侧“常用标签”，右侧小字提示点击选择与三排滚动规则。 */
+.editor-common-tags-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: var(--color-muted); font-size: 11.5px; line-height: 1.4; }
+/* 常用标签标题：略加深文字颜色，突出分区名称。 */
+.editor-common-tags-head > span:first-child { color: var(--color-ink-soft); font-weight: 600; }
+/* 常用标签列表：自动换行排列；高度恰好容纳三排（26px 标签 × 3 + 6px 间距 × 2 + 上下 2px 内边距），超出后纵向滚动，最多显示三排。 */
+.editor-common-tags-list { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; max-height: 94px; padding: 2px 2px 2px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+/* 单个常用标签胶囊：浅底细描边，按钮字体与输入框协调；悬停强调色描边，选中后海蓝底白字。 */
+.editor-tag-chip { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 9px; border: 1px solid var(--color-line); border-radius: var(--radius-pill); background: rgba(244, 244, 244, .62); color: var(--color-ink-soft); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease); }
+/* 常用标签悬停态：未选中标签描边与文字变为海蓝强调色。 */
+.editor-tag-chip:hover { border-color: var(--color-accent); color: var(--color-accent); }
+/* 常用标签聚焦态：键盘聚焦时显示强调色焦点圈。 */
+.editor-tag-chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* 常用标签选中态：与海蓝滑块呼应，表示该标签已在输入框中。 */
+.editor-tag-chip.is-selected { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-bg); }
+/* 常用标签选中悬停态：保持海蓝底白字，仅略微加深描边。 */
+.editor-tag-chip.is-selected:hover { border-color: var(--color-accent-deep); color: var(--color-bg); }
+
+/* 标题输入框：更大字号与字重，突出主标题。 */
+.title-input { font-size: 19px !important; font-weight: 700; padding: 11px 14px !important; }
+
+/* 正文标题行：左侧“正文”标签与右侧编辑器版本号两端对齐，保证版本号位于“正文”字样最右边。 */
+.editor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* 编辑器版本号：胶囊小徽标展示 Tiptap 内核版本，使用浅海蓝底与辅助文字颜色，不抢正文标题视觉重心。 */
+.editor-version { display: inline-flex; align-items: center; padding: 1px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-muted); font-size: 11.5px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+
+/* 图片上传状态提示：显示在工具栏下方、正文区上方；info 状态使用浅海蓝底，error 状态切换为错误底色与文字。 */
+.editor-image-status { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--color-line-soft); background: var(--color-accent-soft); color: var(--color-accent-deep); font-size: 12.5px; line-height: 1.5; }
+.editor-image-status.is-error { background: var(--color-danger-bg); color: var(--color-danger); }
+
+/* 编辑器外壳：玻璃边框内含工具栏与可编辑区。 */
+.editor-shell { border: 1px solid var(--color-line); border-radius: var(--radius-md); background: rgba(244, 244, 244, .62); overflow: hidden; }
+.editor-shell:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+
+/* 工具栏：按钮自动换行，按组以浅底色区分表格操作。 */
+.editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-line-soft); background: rgba(244, 244, 244, .5); }
+.ed-btn { padding: 4px 10px; border: 1px solid var(--color-line); border-radius: 8px; background: rgba(244, 244, 244, .62); color: var(--color-ink-soft); font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.5; cursor: pointer; transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease); }
+.ed-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.ed-btn.is-active { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-bg); }
+/* 工具栏按钮禁用态：图片上传中禁用“图片”按钮，降低不透明度并显示等待光标，防止重复提交。 */
+.ed-btn:disabled { opacity: .6; cursor: wait; }
+.ed-btn-table { border-style: dashed; }
+
+/* Tiptap 可编辑区：最小高度、内边距与 ProseMirror 聚焦样式。 */
+.editor-mount .tiptap, .editor-mount .ProseMirror { min-height: 380px; padding: 18px 20px; outline: none; font-size: 15px; line-height: 1.9; color: var(--color-ink); }
+.editor-mount .ProseMirror > :first-child { margin-top: 0; }
+.editor-mount .ProseMirror > :last-child { margin-bottom: 0; }
+.editor-mount .ProseMirror p { margin: 0 0 .9em; }
+.editor-mount .ProseMirror h2 { margin: 1.3em 0 .5em; font-size: 21px; line-height: 1.4; }
+.editor-mount .ProseMirror h3 { margin: 1.2em 0 .45em; font-size: 17.5px; line-height: 1.45; }
+.editor-mount .ProseMirror h4 { margin: 1.1em 0 .4em; font-size: 15.5px; }
+.editor-mount .ProseMirror ul, .editor-mount .ProseMirror ol { margin: 0 0 .9em; padding-left: 1.5em; }
+.editor-mount .ProseMirror blockquote { margin: 1em 0; padding: 8px 14px; border-left: 3px solid var(--color-accent); background: var(--color-accent-soft); color: var(--color-ink-soft); }
+.editor-mount .ProseMirror code { padding: 2px 5px; border-radius: 5px; background: var(--color-accent-soft); font-family: var(--font-mono); font-size: .9em; }
+.editor-mount .ProseMirror pre { margin: 1em 0; padding: 12px 14px; border-radius: var(--radius-sm); background: #1f2d38; color: #eef3f6; overflow-x: auto; }
+.editor-mount .ProseMirror pre code { padding: 0; background: transparent; color: inherit; }
+.editor-mount .ProseMirror a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
+.editor-mount .ProseMirror hr { margin: 1.5em 0; border: 0; border-top: 1px solid var(--color-line); }
+.editor-mount .ProseMirror img { margin: 1em auto; border-radius: var(--radius-sm); }
+.editor-mount .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Tiptap 表格：显示单元格边界，选中单元格浅底高亮，表头加粗。 */
+.editor-mount .ProseMirror table { width: 100%; margin: 1em 0; border-collapse: collapse; table-layout: fixed; overflow: hidden; }
+.editor-mount .ProseMirror th, .editor-mount .ProseMirror td { position: relative; min-width: 48px; padding: 6px 9px; border: 1px solid var(--color-line); vertical-align: top; text-align: left; }
+.editor-mount .ProseMirror th { background: var(--color-accent-soft); font-weight: 700; }
+.editor-mount .ProseMirror .selectedCell::after { content: ""; position: absolute; inset: 0; background: rgba(60, 102, 148, .1); pointer-events: none; }
+.editor-mount .ProseMirror .column-resize-handle { position: absolute; top: 0; right: -2px; bottom: -2px; width: 4px; background: var(--color-accent-tint); pointer-events: none; }
+
+/* 降级文本框：JS 挂载编辑器后隐藏，未启用 JS 时保持可见可用。 */
+.editor-fallback { width: 100%; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 13px; line-height: 1.7; resize: vertical; }
+.editor-fallback.is-hidden { display: none; }
+
+/* ========== 9. 留言管理卡片 ========== */
+/* 留言网格：桌面端一排固定显示四个留言，卡片等宽；每页 16 条与四列对齐。 */
+.comment-admin-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+/* 单条留言卡片：纵向弹性布局，正文自动撑满剩余空间，使同一排卡片底部操作区对齐。 */
+.comment-admin-card { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; border-radius: var(--radius-lg); }
+.comment-admin-head { display: flex; flex-direction: column; gap: 4px; }
+.comment-admin-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--color-muted); font-size: 12px; }
+.comment-admin-meta strong { color: var(--color-ink); font-size: 14px; }
+.comment-admin-contact { display: flex; flex-direction: column; gap: 2px; color: var(--color-muted); font-size: 12px; overflow-wrap: anywhere; }
+.comment-admin-text { flex: 1; margin: 8px 0 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: rgba(244, 244, 244, .55); border: 1px solid var(--color-line-soft); color: var(--color-ink-soft); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.comment-admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: auto; }
+/* 四列卡片内的操作按钮：收紧内边距与字号，尽量保持一排或两排整齐排列。 */
+.comment-admin-actions .glass-btn { padding: 4px 10px; font-size: 12px; }
+.comment-admin-actions .text-danger { font-size: 12px; }
+
+/* ========== 10. 登录页 ========== */
+/* 登录页背景为珍珠白，卡片垂直水平居中。 */
+.admin-login-body { display: flex; align-items: center; justify-content: center; padding: 24px; }
+.login-shell { width: min(420px, 100%); }
+.login-card { padding: 32px 30px 26px; border-radius: 24px; }
+.login-brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; color: var(--color-ink-soft); font-size: 13.5px; font-weight: 600; }
+.login-card h1 { margin: 0 0 4px; font-size: 24px; }
+.login-sub { margin: 0 0 18px; color: var(--color-muted); font-size: 13.5px; }
+.login-form { display: flex; flex-direction: column; gap: 14px; }
+.login-submit { width: 100%; margin-top: 4px; padding: 10px 18px; }
+.login-back { margin: 18px 0 0; text-align: center; font-size: 13px; }
+.login-back a { color: var(--color-accent); }
+.login-back a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ========== 11. 样式与功能页分段选择开关 ========== */
+/* 后台设置页统一卡片：样式与功能、Gravatar 头像两页所有卡片共用同一套内边距，保证左右卡片占用区域一致。 */
+.settings-card { display: flex; flex-direction: column; margin-bottom: 0; padding: 18px 22px 16px; }
+/* 统一卡片标题：所有设置卡片均为 17px 加粗，上下外边距一致，禁止单页单独放大或缩小。 */
+.settings-card .panel-title { margin: 0 0 8px; font-size: 17px; line-height: 1.4; }
+/* 统一卡片说明：所有设置卡片均为 12px / 1.55 灰蓝小字，上下外边距一致，避免一个卡片文字大、一个卡片文字小。 */
+.settings-card .panel-desc { margin: -2px 0 10px; font-size: 12px; line-height: 1.55; }
+/* 统一表单标签与分组标题：字段标签和头像源图例同为 13px / 600，颜色与行高保持一致。 */
+.settings-card .form-field label, .settings-card .avatar-sources legend { color: var(--color-ink-soft); font-size: 13px; font-weight: 600; line-height: 1.5; }
+/* 统一字段提示文字：所有设置卡片的辅助说明均为 12px / 1.55，避免不同卡片提示字号不一。 */
+.settings-card .field-hint { font-size: 12px; line-height: 1.55; }
+/* 统一卡片操作按钮：设置卡片内的玻璃按钮与保存/添加等小号按钮同为 12px 小号胶囊，避免不同卡片按钮一大一小。 */
+.settings-card .glass-btn { padding: 3px 12px; font-size: 12px; font-weight: 700; line-height: 1.5; }
+/* 统一文件选择框文字：与普通输入框同为 14px，仅保留文件控件所需的内边距。 */
+.settings-card .form-field input[type="file"] { font-size: 14px; }
+/* 选项列表：纵向排列的样式选项行，行与行之间收紧间距，进一步压缩前台样式卡片高度。 */
+.style-switch-list { display: flex; flex-direction: column; gap: 8px; }
+/* 单个样式选项行：玻璃内嵌小卡片，左侧标题与说明，右侧二选一分段开关，两端对齐并收紧内边距。 */
+.style-switch-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 14px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-md); background: rgba(244, 244, 244, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85); }
+/* 选项文字区：允许收缩换行，避免长说明把右侧开关挤出面板。 */
+.style-switch-text { min-width: 0; }
+/* 选项标题：沿用 h3 语义，紧凑字号加粗，压低行高。 */
+.style-switch-title { margin: 0 0 1px; color: var(--color-ink); font-size: 13.5px; font-weight: 700; line-height: 1.4; }
+/* 选项说明：辅助灰蓝小字，收紧字号与行距以减少多行说明占用高度。 */
+.style-switch-desc { margin: 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
+/* 分段开关容器：胶囊形浅色轨道，内含两个等宽原生单选选项与一个独立滑动选中底板；固定不收缩。 */
+.style-segment { position: relative; display: inline-grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: none; padding: 3px; border: 1px solid var(--color-line); border-radius: var(--radius-pill); background: rgba(244, 244, 244, .62); box-shadow: inset 0 1px 2px rgba(34, 50, 63, .1); }
+/* 原生单选框：视觉隐藏但保留键盘方向键切换与读屏可访问性，点击由紧随其后的 label 负责。 */
+.style-segment-input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* 单个选项文字：位于滑动底板上层，默认灰蓝文字；文字颜色随选中态平滑过渡。 */
+.style-segment-option { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 72px; padding: 4px 11px; border-radius: var(--radius-pill); color: var(--color-ink-soft); font-size: 12.5px; font-weight: 600; line-height: 1.4; white-space: nowrap; cursor: pointer; transition: color .26s var(--ease); }
+/* 选项悬停：未选中项文字变为强调色；紧随输入框后的相邻选择器让选中项保持白色文字不被悬停覆盖。 */
+.style-segment-option:hover { color: var(--color-accent); }
+/* 选中项文字：对应单选框选中后文字变为珍珠白，与海蓝滑动底板形成清晰对比。 */
+.style-segment-input:checked + .style-segment-option { color: var(--color-bg); }
+/* 键盘聚焦：聚焦原生单选框时在对应选项文字外侧显示强调色焦点圈。 */
+.style-segment-input:focus-visible + .style-segment-option { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* 滑动选中底板：独立海蓝胶囊滑块，默认停在左侧第一项；通过 transform 平移，避免背景色生硬跳变。 */
+.style-segment-slider { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: var(--radius-pill); background: var(--color-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 8px rgba(60, 102, 148, .22); transition: transform .3s var(--glass-button-bounce); pointer-events: none; }
+/* 分段开关第二项选中态：滑块向右平移一个自身宽度（刚好覆盖第二项），带回弹曲线平滑移动；适用于值为 1 或 square 的选项。 */
+.style-segment-input[value="1"]:checked ~ .style-segment-slider,
+.style-segment-input[value="square"]:checked ~ .style-segment-slider { transform: translateX(100%); }
+/* 三段分段开关（网站 Logo 展示方式）：三等分列宽，滑块缩短为容器内宽的三分之一，保证三项文字等宽居中。 */
+.style-segment-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 三段滑块：宽度按容器扣除 6px 内边距后的三分之一计算，左对齐第一项。 */
+.style-segment-3 .style-segment-slider { width: calc(33.3333% - 2px); }
+/* 三段选项文字：取消最小宽度限制并缩小左右内边距和字号，确保“仅展示 Logo”等标签在窄卡片内不换行溢出。 */
+.style-segment-3 .style-segment-option { min-width: 0; padding: 4px 6px; font-size: 12px; }
+/* 三段滑块第二项（仅展示标题）选中态：向右平移一个自身宽度。 */
+.style-segment-3 .style-segment-input[value="title"]:checked ~ .style-segment-slider { transform: translateX(100%); }
+/* 三段滑块第三项（两者都展示）选中态：向右平移两个自身宽度。 */
+.style-segment-3 .style-segment-input[value="both"]:checked ~ .style-segment-slider { transform: translateX(200%); }
+/* 分段开关悬停：容器外侧叠加淡强调色光晕，提示可点击切换。 */
+.style-segment:hover { border-color: var(--color-accent-tint); box-shadow: inset 0 1px 2px rgba(34, 50, 63, .1), 0 0 0 3px var(--color-accent-soft); }
+/* 样式页两栏布局：第一行左“前台样式”右“更改背景图片”，第二行左“作者头像框”右“网站 Logo”；同行卡片拉伸等高，左右底边对齐。 */
+.style-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 18px; align-items: stretch; }
+/* 两栏内的卡片去掉底部外边距并由网格等高拉伸，使同一行左右卡片大小与底边保持一致。 */
+.style-layout > .panel { margin-bottom: 0; height: 100%; }
+/* 桌面端显式指定四张卡片位置：第一行左“前台样式”右“更改背景图片”，第二行左“作者头像框”右“网站 Logo”。 */
+.style-options-card { grid-column: 1; grid-row: 1; }
+.style-bg-card { grid-column: 2; grid-row: 1; }
+.style-avatar-card { grid-column: 1; grid-row: 2; }
+.style-logo-card { grid-column: 2; grid-row: 2; }
+/* 前台样式卡片：由统一卡片类提供纵向弹性布局与内边距；底部操作区通过 margin-top:auto 推到卡片底部，与右侧按钮对齐。 */
+.style-options-card .style-form-actions { margin-top: auto; }
+/* 背景图片卡片：内部元素纵向排列，保持卡片内容间距一致。 */
+.style-bg-card { display: flex; flex-direction: column; }
+/* 背景预览框：16:9 圆角容器裁切展示当前背景，浅色底与描边与玻璃卡片协调。 */
+.style-bg-preview { margin-top: 14px; border: 1px solid var(--color-line); border-radius: var(--radius-md); overflow: hidden; background: rgba(244, 244, 244, .55); aspect-ratio: 16 / 9; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8); }
+/* 预览图片：铺满容器并居中裁切，避免变形。 */
+.style-bg-preview img { width: 100%; height: 100%; object-fit: cover; }
+/* 当前背景文件名：辅助小字，长文件名自动换行不撑破卡片。 */
+.style-bg-name { margin: 8px 0 0; color: var(--color-muted); font-size: 12.5px; line-height: 1.5; word-break: break-all; }
+/* 未上传背景占位：虚线描边提示区，文字居中。 */
+.style-bg-empty { margin-top: 14px; padding: 30px 16px; border: 1px dashed var(--color-line); border-radius: var(--radius-md); background: rgba(244, 244, 244, .38); color: var(--color-muted); font-size: 13px; line-height: 1.7; text-align: center; }
+/* 上传表单：与上方预览区用浅分隔线隔开，形成独立操作区。 */
+.style-bg-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line-soft); }
+/* 文件选择框：沿用表单控件外观，鼠标指针手型。 */
+.form-field input[type="file"] { padding: 8px 10px; font-size: 13px; cursor: pointer; }
+/* 文件选择框原生按钮：珍珠白底 + 海蓝细描边的胶囊按钮，悬停强调色。 */
+.form-field input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .72); color: var(--color-ink-soft); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .2s var(--ease), color .2s var(--ease), background-color .2s var(--ease); }
+/* 文件选择框原生按钮悬停：描边与文字变为强调色。 */
+.form-field input[type="file"]::file-selector-button:hover { border-color: var(--color-accent); background: rgba(255, 255, 255, .9); color: var(--color-accent); }
+/* 外观拉杆列表：位于分段开关下方，以浅分隔线隔开，纵向排列四个调节项；进一步压缩间距以减少整张卡片高度。 */
+.style-range-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-line-soft); }
+/* 单个拉杆项：更小的玻璃内嵌条，包含标题、数值徽标、滑杆与说明文字，内边距与行距收紧到最小可用尺寸。 */
+.style-range-item { display: flex; flex-direction: column; gap: 1px; padding: 5px 10px 4px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-sm); background: rgba(244, 244, 244, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85); }
+/* 拉杆顶部行：名称在左、当前数值在右，两端对齐并收紧间距。 */
+.style-range-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* 拉杆名称：小号紧凑标签，沿用表单字重与颜色。 */
+.style-range-label { color: var(--color-ink); font-size: 12px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+/* 当前数值徽标：小号海蓝浅底胶囊，等宽数字避免拖动时宽度跳动。 */
+.style-range-value { flex: none; min-width: 40px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-accent-soft); color: var(--color-accent); font-family: var(--font-mono); font-size: 11px; font-weight: 700; line-height: 1.45; text-align: center; }
+/* 原生范围滑杆：占满宽度但高度压缩为 14px，强调色使用主题海蓝，鼠标指针手型。 */
+.style-range-input { width: 100%; height: 14px; margin: 0; padding: 0; accent-color: var(--color-accent); cursor: pointer; }
+/* 滑杆键盘聚焦：显示清晰强调色外圈（原生 outline 跟随控件）。 */
+.style-range-input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-pill); }
+/* 拉杆下方说明：紧凑辅助小字，说明取值范围与默认值。 */
+.style-range-hint { margin: 0; color: var(--color-muted); font-size: 11px; line-height: 1.35; }
+/* 前台样式卡片底部操作区：位于拉杆下方，与拉杆用浅分隔线隔开；靠右排列并允许换行，宽度不超过卡片内宽。 */
+.style-form-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; max-width: 100%; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-line-soft); }
+/* 小号操作按钮：胶囊形、小内边距与小字号，严格限制在卡片内部不溢出，悬停微浮并加深描边。 */
+.style-mini-btn { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-width: 0; padding: 3px 12px; border: 1px solid var(--color-accent-tint); border-radius: var(--radius-pill); background: rgba(244, 244, 244, .62); color: var(--color-ink-soft); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; cursor: pointer; box-shadow: var(--glass-ring), 0 2px 6px rgba(60, 102, 148, .1); transition: transform .2s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
+/* 小号按钮悬停：上浮 1px、海蓝描边与海蓝文字，投影略加深。 */
+.style-mini-btn:hover { transform: translateY(-1px); border-color: var(--color-accent); background: rgba(255, 255, 255, .88); color: var(--color-accent); box-shadow: var(--glass-ring), 0 5px 12px rgba(60, 102, 148, .16); }
+/* 小号按钮按下与键盘聚焦：按下回落，聚焦显示 2px 海蓝外圈保证可访问性。 */
+.style-mini-btn:active { transform: translateY(0); }
+.style-mini-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* 主操作小按钮“保存”：海蓝底、珍珠白字，悬停加深为深海蓝。 */
+.style-mini-btn-primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-bg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 10px rgba(60, 102, 148, .22); }
+.style-mini-btn-primary:hover { border-color: var(--color-accent-deep); background: var(--color-accent-deep); color: var(--color-bg); }
+/* 背景操作按钮组：上传按钮与紧邻其后的“移除背景图片”按钮横向排列，空间不足时自动换行。 */
+.style-bg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* 移除表单：空表单仅承载 CSRF 与操作字段，由上方按钮通过 form 属性触发，不占布局空间，避免右侧卡片被拉长。 */
+.style-bg-remove-form, .style-logo-remove-form { display: none; }
+/* 作者头像框卡片：统一卡片内边距后纵向排列，内部左右两半等高排布——左半作者头像框设置，右半首页侧栏卡片拖动排序。 */
+.style-avatar-card { display: flex; flex-direction: column; }
+/* 左右两半容器：等宽两列网格占满卡片剩余高度；左半右边框作为分隔线，右半留出对应内边距。 */
+.style-avatar-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1 1 auto; min-height: 0; margin-top: 4px; }
+/* 左半：保留作者头像框原有功能，纵向排列标题说明、150×150 预览与圆形/正方形分段开关。 */
+.style-avatar-half { display: flex; flex-direction: column; min-width: 0; padding-right: 22px; border-right: 1px solid var(--color-line-soft); }
+/* 右半：首页侧栏卡片排序表单，左侧留出分隔内边距，列表区域弹性占满剩余高度。 */
+.style-sidebar-sort-form { display: flex; flex-direction: column; min-width: 0; padding-left: 22px; }
+/* 两半分区的标题说明块：沿用样式页选项标题与说明字号，仅收紧底部间距。 */
+.style-subhead { margin-bottom: 10px; }
+.style-subhead .style-switch-title { margin: 0 0 2px; }
+/* 作者头像 150×150 预览容器：圆角、描边与投影与前台作者卡片保持一致，内部图片按 cover 裁切；预览区弹性占满左半剩余高度并垂直居中。 */
+.style-avatar-preview-wrap { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 10px; }
+.style-avatar-preview { display: grid; place-items: center; flex: none; width: 150px; height: 150px; overflow: hidden; border: 2px solid rgba(255, 255, 255, .95); border-radius: 50%; background: rgba(244, 244, 244, .55); box-shadow: 0 8px 20px rgba(60, 102, 148, .12); transition: border-radius .3s var(--ease); }
+/* 正方形头像框预览：圆角沿用后台中等圆角变量，与前台 body.avatar-square 的方形裁切一致。 */
+.style-avatar-preview.is-square { border-radius: var(--radius-md); }
+/* 预览头像图片：铺满 150×150 容器并居中裁切，避免拉伸变形。 */
+.style-avatar-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 无头像时的预览字符：海蓝底珍珠白字，字号与前台 150×150 字符头像一致。 */
+.style-avatar-preview-text { display: grid; place-items: center; width: 100%; height: 100%; background: var(--color-accent); color: var(--color-bg); font-size: 58px; font-weight: 700; }
+/* 预览说明：小号灰蓝辅助文字，居中显示，不抢标题层级。 */
+.style-avatar-preview-hint { margin: 0; color: var(--color-muted); font-size: 11.5px; line-height: 1.4; }
+/* 作者头像框分段开关：在左半内占满整行，两个选项等宽并排且取消最小宽度限制，避免窄半区文字挤出。 */
+.style-avatar-segment { display: grid; width: 100%; }
+.style-avatar-segment .style-segment-option { min-width: 0; padding: 4px 8px; }
+/* 首页侧栏卡片排序列表：纵向排列四个可拖动卡片，列表弹性填满右半剩余高度，使卡片间距均匀。 */
+.style-sidebar-sort-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* 单张排序卡片：浅色玻璃内嵌条，整行可拖动、可键盘聚焦；默认抓手光标，悬停高亮描边与底色。 */
+.style-sidebar-sort-item { display: flex; flex: 1 1 0; align-items: center; gap: 9px; min-height: 40px; padding: 8px 11px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-sm); background: rgba(244, 244, 244, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .88); color: var(--color-ink); font-size: 13px; font-weight: 700; line-height: 1.4; cursor: grab; user-select: none; transition: border-color .2s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease), opacity .2s var(--ease); }
+/* 排序卡片悬停：海蓝淡描边与更亮底色，提示可拖动或聚焦。 */
+.style-sidebar-sort-item:hover { border-color: var(--color-accent-tint); background: rgba(255, 255, 255, .82); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92), 0 0 0 2px var(--color-accent-soft); }
+/* 排序卡片按下：光标切换为抓取中；拖动中降低不透明度并改为虚线描边，明确当前被拖动项。 */
+.style-sidebar-sort-item:active { cursor: grabbing; }
+.style-sidebar-sort-item.is-dragging { opacity: .45; border-style: dashed; }
+/* 排序卡片键盘聚焦：显示 2px 海蓝焦点圈，保证键盘上下方向键排序可见。 */
+.style-sidebar-sort-item:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* 拖动点阵手柄：用重复径向渐变绘制 2 列 3 行圆点，仅作可拖动提示。 */
+.style-sidebar-sort-handle { flex: none; width: 14px; height: 18px; background-image: radial-gradient(currentColor 1.25px, transparent 1.35px); background-size: 6px 6px; background-position: 1px 2px; color: #93a4b3; }
+/* 卡片名称：占据剩余宽度，名称过长时省略不撑破卡片。 */
+.style-sidebar-sort-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 右侧“拖动”提示：小号弱化文字，仅作操作提示。 */
+.style-sidebar-sort-tip { flex: none; color: var(--color-muted); font-size: 11px; font-weight: 500; }
+/* 网站 Logo 卡片：纵向弹性排列，与左侧作者头像框卡片保持同行等高。 */
+.style-logo-card { display: flex; flex-direction: column; }
+/* Logo 预览框：固定高度、浅色玻璃底，完整展示不同宽高比的 Logo，不裁切不变形。 */
+.style-logo-preview-box { display: flex; align-items: center; justify-content: center; height: 78px; margin-top: 6px; padding: 8px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: rgba(244, 244, 244, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8); }
+/* Logo 预览图片：按原比例完整适应预览框，最大宽高不超过容器。 */
+.style-logo-preview-box img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+/* 未上传 Logo 占位：虚线描边提示区，文字居中，高度与预览框接近以保持卡片稳定。 */
+.style-logo-empty { display: flex; align-items: center; justify-content: center; min-height: 78px; margin-top: 6px; padding: 14px 16px; border: 1px dashed var(--color-line); border-radius: var(--radius-md); background: rgba(244, 244, 244, .38); color: var(--color-muted); font-size: 12px; line-height: 1.65; text-align: center; }
+/* Logo 上传表单：与上方预览区用浅分隔线隔开，形成独立操作区。 */
+.style-logo-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-line-soft); }
+/* Logo 展示方式表单：位于上传区下方并以浅分隔线隔开；内部纵向排列标题说明与占满整行的三段分段开关。 */
+.style-logo-display-form { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-line-soft); }
+.style-logo-display-form .style-switch-item { flex-direction: column; align-items: stretch; gap: 8px; }
+/* 三段分段开关在 Logo 卡片内占满整行，三项等分宽度，避免窄卡片内文字拥挤。 */
+.style-logo-display-form .style-segment-3 { width: 100%; }
+/* 移除背景按钮：危险操作配色（淡红底、红描边、红字），悬停加深并保留玻璃回弹。 */
+.glass-btn.style-btn-danger { border-color: rgba(155, 59, 59, .28); background: rgba(155, 59, 59, .07); color: var(--color-danger); box-shadow: var(--glass-ring); }
+.glass-btn.style-btn-danger:hover { border-color: var(--color-danger); background: rgba(155, 59, 59, .1); color: #7d2c2c; box-shadow: var(--glass-ring), 0 6px 16px rgba(155, 59, 59, .16); }
+/* 中屏以下（样式页两栏）：改为上下单列，卡片宽度占满主区域，高度恢复各自内容高度。 */
+@media (max-width: 980px) {
+  .style-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .style-layout > .panel { height: auto; }
+  /* 单列时取消桌面端显式网格位置，卡片按 DOM 顺序纵向排列（前台样式 → 作者头像框 → 更改背景图片 → 网站 Logo）。 */
+  .style-layout > .panel { grid-column: auto; grid-row: auto; }
+  /* 单列时前台样式卡片高度恢复自适应，操作区不再沉底，补回 8px 间距避免与最后一个拉杆贴边。 */
+  .style-options-card .style-form-actions { margin-top: 8px; }
+}
+/* 小屏适配：选项行改为纵向排列，分段开关靠左独占一行，两个选项仍保持等宽并排。 */
+@media (max-width: 560px) {
+  .style-switch-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+/* 中窄屏适配（作者头像框卡片）：左右两半改为上下排列，左半去掉右侧分隔线，右半改为顶部浅分隔线，避免 150px 头像预览被挤压。 */
+@media (max-width: 680px) {
+  .style-avatar-split { grid-template-columns: minmax(0, 1fr); }
+  .style-avatar-half { padding-right: 0; padding-bottom: 16px; border-right: 0; border-bottom: 1px solid var(--color-line-soft); }
+  .style-sidebar-sort-form { padding-top: 16px; padding-left: 0; }
+  .style-sidebar-sort-item { flex: none; }
+}
+
+/* ========== 12. Gravatar 头像设置页 ========== */
+/* 头像页两栏布局：左侧主设置卡片较宽，右侧添加源与说明卡片较窄；网格等高拉伸，使左右两栏顶部与底部都对齐。 */
+.avatar-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 18px; align-items: stretch; }
+/* 头像页主卡片底部操作区：由 margin-top:auto 推到卡片底部，卡片被网格拉伸时与右侧最后一张卡片底边保持对齐。 */
+.avatar-main-card .style-form-actions { margin-top: auto; }
+/* 右侧栏：添加源卡片与使用说明卡片纵向排列，间距收紧到 14px；最后一张卡片自动填充剩余高度，与左侧主卡片底边对齐。 */
+.avatar-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* 右侧栏最后一张卡片（使用说明）：可弹性增高，用于补足两栏高度差，保证右侧底边与左侧主卡片齐平。 */
+.avatar-side > .panel:last-child { flex: 1 1 auto; }
+/* 右侧栏卡片：由统一卡片类提供内边距、标题与说明字号，这里只去掉默认底部外边距，避免与后续卡片间距叠加。 */
+.avatar-side > .panel { margin-bottom: 0; }
+/* 作者邮箱行：输入框占满左侧，右侧为 56px 圆形头像预览，两者底部对齐。 */
+.avatar-email-row { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
+/* 作者邮箱输入字段：可伸缩占满剩余宽度，避免窄屏溢出。 */
+.avatar-email-field { flex: 1; min-width: 0; }
+/* 头像预览框：固定 56px 圆形，与评论/作者头像风格一致，浅色底与细描边。 */
+.avatar-preview { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border: 1px solid var(--color-line); border-radius: 50%; overflow: hidden; background: rgba(244, 244, 244, .55); box-shadow: var(--glass-ring), inset 0 1px 0 rgba(255, 255, 255, .85); }
+/* 预览图片：圆形裁切铺满预览框，避免变形。 */
+.avatar-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 无邮箱时的预览占位文字：小号灰字居中显示。 */
+.avatar-preview-empty { color: var(--color-muted); font-size: 10.5px; line-height: 1.2; text-align: center; }
+/* 头像源列表分组：去掉默认边框，仅用顶部分隔线区分标题区与源列表；宽度占满。 */
+.avatar-sources { display: block; width: 100%; margin: 12px 0 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--color-line-soft); min-width: 0; }
+/* 分组图例：仅控制间距，字号、字重与颜色统一由 .settings-card 的表单标签规则提供，与其他卡片字段标签一致。 */
+.avatar-sources legend { padding: 0; margin: 0 0 6px; }
+/* 单个头像源行：左侧单选标签自适应宽度，右侧删除按钮固定不收缩，行间纵向间距 6px。 */
+.avatar-source-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+/* 头像源单选标签：玻璃内嵌小条，横向排列单选框、地址与来源徽标，整行可点击选择。 */
+.avatar-source-option { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 5px 10px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-sm); background: rgba(244, 244, 244, .5); cursor: pointer; transition: border-color .2s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease); }
+/* 头像源悬停态：海蓝浅描边与淡投影，提示可点击切换。 */
+.avatar-source-option:hover { border-color: var(--color-accent-tint); box-shadow: 0 0 0 2px var(--color-accent-soft); }
+/* 头像源选中态：单选输入框选中时整行高亮海蓝描边与浅海蓝底，无需 JS。 */
+.avatar-source-option:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-soft); }
+/* 头像源原生单选框：使用强调色海蓝，固定不收缩。 */
+.avatar-source-option input { flex: none; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+/* 头像源地址文字：等宽小字，单行省略避免长地址把卡片撑破。 */
+.avatar-source-url { flex: 1; min-width: 0; overflow: hidden; color: var(--color-ink-soft); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+/* 来源徽标：默认/自定义小胶囊，固定不收缩。 */
+.avatar-source-badge { flex: none; padding: 0 6px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .72); color: var(--color-muted); font-size: 10.5px; font-weight: 700; line-height: 1.6; }
+/* 自定义源删除按钮：在紧凑小按钮基础上进一步缩小左右内边距，危险操作使用红色文字与描边。 */
+.style-mini-btn.avatar-source-del { flex: none; padding: 3px 9px; border-color: rgba(155, 59, 59, .28); color: var(--color-danger); }
+/* 自定义源删除按钮悬停态：淡红底与红色描边，保持与移除背景按钮一致的危险语义。 */
+.style-mini-btn.avatar-source-del:hover { border-color: var(--color-danger); background: rgba(155, 59, 59, .08); color: var(--color-danger); }
+/* 头像页内联代码样式：浅海蓝底、海蓝等宽小字，长地址允许换行不撑破卡片。 */
+.avatar-layout code { padding: 1px 5px; border-radius: 5px; background: rgba(60, 102, 148, .08); color: var(--color-accent); font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
+/* 添加源表单标题下方与输入框的间距：沿用紧凑布局，按钮位于底部右侧。 */
+.avatar-add-card .form-field { margin-top: 4px; }
+/* 使用说明列表：小号灰蓝文字，左内边距留出圆点，条目间 6px 间距。 */
+.avatar-tip-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; color: var(--color-muted); font-size: 12px; line-height: 1.6; }
+/* 独立删除表单：仅承载 CSRF 与操作字段，由主表单内按钮通过 form 属性触发，不占布局空间。 */
+.avatar-inline-form { display: none; }
+/* 删除按钮键盘聚焦：清晰海蓝外圈，保证可访问性。 */
+.style-mini-btn.avatar-source-del:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* 中屏以下（头像页两栏）：改为上下单列，主卡片与右侧栏占满宽度；恢复自然高度与操作区间距，不再拉伸对齐。 */
+@media (max-width: 980px) {
+  .avatar-layout { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .avatar-main-card .style-form-actions { margin-top: 8px; }
+  .avatar-side > .panel:last-child { flex: 0 0 auto; }
+}
+/* 小屏适配（头像页邮箱行）：输入框与头像预览改为纵向排列，预览靠左显示。 */
+@media (max-width: 560px) {
+  .avatar-email-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .avatar-preview { align-self: flex-start; }
+}
+
+/* ========== 13. 友情链接设置页 ========== */
+/* 顶部两栏：左侧检测设置、右侧人工添加；两卡片等高拉伸，与下方筛选条、列表间距统一。 */
+.links-admin-grid { align-items: stretch; margin-bottom: 18px; }
+.links-admin-grid .settings-card { height: 100%; }
+/* 检测设置卡片底部操作条：左侧“手动检测”按钮，右侧最近检测与计划时间等辅助信息。 */
+.links-check-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-line-soft); }
+/* 检测状态说明：小号辅助文字，纵向紧凑排列，不挤压手动检测按钮。 */
+.links-check-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
+/* 人工添加卡片：表单网格去掉默认底部外边距，按钮区保留浅分隔线。 */
+.links-add-card .form-grid { margin-bottom: 0; }
+.links-add-card .style-form-actions { margin-top: 8px; padding-top: 8px; }
+/* 前台页面文案卡片：位于顶部两栏下方，与筛选条间隔 18px；表单收紧底部外边距，文本域保持两行高度。 */
+.links-copy-card { margin-bottom: 18px; }
+.links-copy-card .form-grid { gap: 10px 18px; margin-bottom: 0; }
+.links-copy-card textarea { min-height: 60px; }
+.links-copy-card .style-form-actions { margin-top: 8px; padding-top: 8px; }
+.links-copy-card .panel-desc code { color: var(--color-accent); font-weight: 700; }
+/* 必填星号：统一使用错误提示红色。 */
+.links-admin-grid .required { color: var(--color-danger); }
+/* 筛选条：与上方两栏卡片间隔 18px，左侧状态筛选、右侧当前条数。 */
+.links-filter-bar { margin-top: 0; margin-bottom: 16px; }
+.links-list-summary { color: var(--color-muted); font-size: 12.5px; }
+/* 列表卡片：使用标准后台面板内边距，表格横向滚动由 .table-wrap 承担。 */
+.links-list-panel { padding: 20px 22px; }
+/* 表格最小宽度：窄屏横滑，避免网站、简介、检测结果等列被挤压变形。 */
+.links-table { min-width: 900px; }
+/* 网站列：头像在左，名称、地址与回链地址在右，整体允许收缩换行。 */
+.links-site-cell { min-width: 220px; }
+.links-site-cell > * { vertical-align: top; }
+.links-site-cell { display: flex; align-items: flex-start; gap: 10px; }
+/* 站点头像：36px 圆形裁切；无头像时用海蓝浅底与首字符占位。 */
+.links-site-avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; border: 1px solid var(--color-line); background: var(--color-accent-soft); }
+.links-site-avatar-text { display: inline-flex; align-items: center; justify-content: center; color: var(--color-accent); font-size: 14px; font-weight: 700; }
+/* 网站文字区：纵向排列名称、网址与回链地址，长网址自动断行。 */
+.links-site-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.links-site-name { color: var(--color-ink); font-size: 13.5px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.links-site-name:hover { color: var(--color-accent); }
+.links-site-url, .links-site-backlink { color: var(--color-muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.links-site-backlink a { color: var(--color-ink-soft); text-decoration: underline; text-underline-offset: 2px; }
+.links-site-backlink a:hover { color: var(--color-accent); }
+/* 简介列：限制最大宽度，保持行高与辅助文字风格。 */
+.links-desc-cell { margin: 0; max-width: 230px; color: var(--color-ink-soft); font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
+/* 已拒绝状态徽标：与危险提示同色。 */
+.badge-rejected { background: var(--color-danger-bg); color: var(--color-danger); }
+/* 检测结果徽标：未检测灰蓝、通过绿色、未找到/异常红色。 */
+.link-check-badge { margin-bottom: 3px; }
+.link-check-unchecked { background: rgba(107, 123, 136, .12); color: var(--color-muted); }
+.link-check-ok { background: var(--color-success-bg); color: var(--color-success); }
+.link-check-missing, .link-check-error { background: var(--color-danger-bg); color: var(--color-danger); }
+/* 检测结果说明与时间：小号文字分行展示，异常时由行级规则标红。 */
+.links-check-msg, .links-check-time { display: block; max-width: 220px; color: var(--color-muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+/* 操作列：按钮与删除链接横向排列，允许换行，避免撑破操作列。 */
+.links-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.links-table .glass-btn { padding: 3px 10px; font-size: 12px; }
+/* 断链标红：对方下掉本站链接或检测异常的已通过链接保留原审核状态，仅在列表中把网站名称标红，其余列保持原样且不自动撤下。 */
+.links-table tbody tr.is-link-broken .links-site-name { color: var(--color-danger); }
+
+/* ========== 14. 评论安全设置页 ========== */
+/* 评论安全卡片：沿用 .settings-card 内边距与文字层级；总开关与规则表单之间以浅分隔线区隔。 */
+.guard-card .style-switch-list { margin-bottom: 2px; }
+/* 规则表单：位于总开关下方，顶部留出间距并加浅分隔线，与上方开关表单视觉分组。 */
+.guard-rules-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--color-line-soft); }
+/* 两类违禁词两列等宽排列；表单网格取消默认底部外边距，由底部操作区统一收口。 */
+.guard-rules-grid { margin-bottom: 0; }
+/* 规则文本域：等宽字体便于逐行编辑正则表达式，保持 8 行最小高度并可纵向拉伸。 */
+.guard-rules-grid textarea { min-height: 168px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.65; resize: vertical; }
+/* 灰度阈值行：标签、数字输入框与说明文字在同一行横向排列，窄屏自动换行。 */
+.guard-threshold-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-sm); background: rgba(244, 244, 244, .5); }
+/* 阈值标签：与表单标签一致 13px / 600，不收缩。 */
+.guard-threshold-row label { flex: none; color: var(--color-ink-soft); font-size: 13px; font-weight: 600; }
+/* 阈值输入框：固定紧凑宽度，覆盖通用 input 100% 宽度，避免拉满整行。 */
+.guard-threshold-row input { width: 84px; flex: none; padding: 6px 10px; }
+/* 阈值说明：小号辅助文字，占据剩余宽度自动换行。 */
+.guard-threshold-hint { flex: 1 1 180px; margin: 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
+/* 规则保存操作区：顶部浅分隔线，按钮靠右，与其它设置卡片操作区一致。 */
+.guard-card .style-form-actions { margin-top: 14px; padding-top: 12px; }
+
+/* ========== 15. 邮件自动回复设置页 ========== */
+/* 总开关卡片：与下方收发信配置两栏间隔 18px。 */
+.mail-switch-card { margin-bottom: 18px; }
+/* 最近一次发送结果提示：成功为绿色浅底、失败为红色浅底，紧凑小号文字。 */
+.mail-last-status { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.mail-last-status.is-ok { background: var(--color-success-bg); color: var(--color-success); }
+.mail-last-status.is-error { background: var(--color-danger-bg); color: var(--color-danger); }
+/* 收发信配置两栏：左侧 SMTP 发信、右侧 POP3/IMAP 收信；两卡片等高拉伸，操作区沉底对齐。 */
+.mail-config-grid { align-items: stretch; margin-bottom: 18px; }
+.mail-config-grid .settings-card { display: flex; flex-direction: column; height: 100%; }
+.mail-config-grid .form-grid { margin-bottom: 0; }
+.mail-config-grid .style-form-actions { margin-top: auto; padding-top: 10px; }
+/* 密码字段与收信卡片提示文字：紧凑小号辅助说明。 */
+.mail-config-grid .field-hint { margin: 6px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
+.mail-in-card > .field-hint { margin: 10px 0 0; }
+/* 邮件模板卡片：位于收发信配置下方，左右两栏分别为编辑区与实时预览区。 */
+.mail-template-card .panel-desc code { color: var(--color-accent); font-weight: 700; overflow-wrap: anywhere; }
+/* 模板编辑与预览网格：左编辑区略宽，右预览区在桌面端吸顶跟随滚动。 */
+.mail-template-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 18px; align-items: start; }
+/* 编辑区第二个字段与第一个字段之间保留紧凑间距。 */
+.mail-template-editor .form-field + .form-field { margin-top: 12px; }
+/* 模板文本域：等宽字体展示 HTML，固定较高最小高度便于编辑并支持纵向拉伸。 */
+.mail-template-editor textarea { min-height: 340px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.65; resize: vertical; }
+/* 预览面板：玻璃内嵌边框，顶部显示预览主题，中间 iframe 展示邮件 HTML，底部为示例数据说明。 */
+.mail-template-preview { position: sticky; top: 16px; min-width: 0; border: 1px solid var(--color-line-soft); border-radius: var(--radius-md); overflow: hidden; background: rgba(244, 244, 244, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85); }
+.mail-preview-head { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; border-bottom: 1px solid var(--color-line-soft); background: rgba(255, 255, 255, .55); }
+.mail-preview-label { color: var(--color-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.mail-preview-subject { color: var(--color-ink); font-size: 13px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.mail-preview-frame { display: block; width: 100%; height: 460px; border: 0; background: #eef3f7; }
+.mail-preview-hint { margin: 0; padding: 8px 12px; border-top: 1px solid var(--color-line-soft); color: var(--color-muted); font-size: 11.5px; line-height: 1.5; }
+.mail-template-card .style-form-actions { margin-top: 14px; padding-top: 12px; }
+
+/* ========== 16. 网站安全设置页 ========== */
+/* 安全设置两栏：左侧验证码与调试开关，右侧后台 IP 地区限制；两卡片等高拉伸。 */
+.security-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 18px; align-items: stretch; }
+.security-grid .settings-card { display: flex; flex-direction: column; height: 100%; }
+/* 每个开关使用独立表单，表单本身不增加额外边距，由 .style-switch-list 统一控制行间距。 */
+.security-switch-form { margin: 0; }
+.security-grid .style-switch-list { margin-bottom: 0; }
+/* 地区表单：与上方总开关之间用浅分隔线区隔，位于卡片下半部。 */
+.security-region-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--color-line-soft); }
+/* 地区说明小字：紧凑辅助说明。 */
+.security-region-form .field-hint { margin: 6px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
+/* 当前 IP 状态条：普通状态为玻璃浅底，检测通过为绿色浅底、拒绝为红色浅底。 */
+.security-ip-status { margin: 12px 0 0; padding: 9px 12px; border: 1px solid var(--color-line-soft); border-radius: var(--radius-sm); background: rgba(244, 244, 244, .5); color: var(--color-ink-soft); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.security-ip-status.is-ok { border-color: transparent; background: var(--color-success-bg); color: var(--color-success); }
+.security-ip-status.is-error { border-color: transparent; background: var(--color-danger-bg); color: var(--color-danger); }
+.security-region-form .style-form-actions { margin-top: 14px; padding-top: 12px; }
+/* 图形验证码字段：输入框与验证码图片横向排列，用于后台登录页；输入框占满剩余宽度。 */
+.captcha-field { display: flex; align-items: center; gap: 10px; }
+.captcha-field input { flex: 1 1 auto; width: auto; min-width: 0; }
+.captcha-image { flex: none; width: 120px; height: 40px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-bg); object-fit: contain; }
+
+/* ========== 17. SEO 设置页 ========== */
+/* SEO 两栏：左侧 SEO 内容（关键词与自动提取），右侧收录与输出；两卡片等高拉伸。 */
+.seo-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 18px; align-items: stretch; }
+.seo-grid .settings-card { display: flex; flex-direction: column; height: 100%; }
+/* 每个开关使用独立表单，表单本身不增加额外边距，由 .style-switch-list 统一控制行间距。 */
+.seo-switch-form { margin: 0; }
+.seo-grid .style-switch-list { margin-bottom: 0; }
+/* 关键词表单：与下方自动开关之间用浅分隔线区隔，保存按钮靠右。 */
+.seo-keywords-form { margin-bottom: 14px; padding-bottom: 14px; border-top: 1px solid var(--color-line-soft); padding-top: 14px; }
+.seo-keywords-form .field-hint { margin: 6px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
+.seo-keywords-form .style-form-actions { margin-top: 12px; }
+/* 漂亮链接规则说明：位于右卡片底部，字号与行距与辅助说明一致。 */
+.seo-pretty-hint { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--color-line-soft); color: var(--color-muted); font-size: 12px; line-height: 1.6; }
+.seo-pretty-hint code { padding: 1px 5px; border-radius: 5px; background: rgba(244, 244, 244, .8); color: var(--color-ink-soft); font-size: 11.5px; }
+
+/* ========== 18. 响应式适配 ========== */
+/* 中屏：侧栏缩窄，统计卡片两列，编辑器布局改为上下排列。 */
+@media (max-width: 1100px) {
+  .admin-layout { grid-template-columns: 190px minmax(0, 1fr); }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 中屏：服务器状态网格由四列改为两列，避免指标数值与说明在窄卡片中过于拥挤。 */
+  .server-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .editor-side { position: static; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+  /* 中屏：邮件模板编辑与预览改为上下排列，预览取消吸顶避免遮挡下方内容。 */
+  .mail-template-grid { grid-template-columns: minmax(0, 1fr); }
+  .mail-template-preview { position: static; }
+  /* 中屏：七段胶囊收紧左右内边距与字号，避免在较窄后台内容区横向溢出。 */
+  .settings-pill-link { padding: 7px 8px; font-size: 12.5px; }
+  /* 中屏：网站安全与 SEO 两栏改为上下单列。 */
+  .security-grid, .seo-grid { grid-template-columns: minmax(0, 1fr); }
+  /* 中屏：留言管理由一排四列改为一排两列，避免卡片过窄导致操作按钮拥挤。 */
+  .comment-admin-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 小屏：侧栏导航改为顶部横向滚动条，后台主体单列。 */
+@media (max-width: 760px) {
+  .admin-shell { width: calc(100% - 24px); padding-top: 12px; }
+  .admin-topbar { flex-direction: column; align-items: flex-start; }
+  .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-sidebar { position: static; padding: 8px; }
+  .admin-nav { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+  .admin-nav-link { flex: 0 0 auto; white-space: nowrap; }
+  .admin-nav-desc { display: none; }
+  .panel { padding: 18px 16px; }
+  .editor-main { padding: 18px 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+  /* 手机端评论安全规则：绝对/灰度违禁词两列改为上下排列，阈值行随宽度自动换行。 */
+  .guard-rules-grid { grid-template-columns: 1fr; }
+  /* 手机端友情链接页：检测操作条纵向排列，手动检测按钮与说明各占一行。 */
+  .links-check-bar { flex-direction: column; align-items: flex-start; }
+  .links-list-panel { padding: 16px 14px; }
+  .filter-bar { align-items: flex-start; }
+  /* 手机端留言搜索：输入框占满一行，搜索与清除按钮保持在输入框下方或同排自然换行。 */
+  .comment-search-form { width: 100%; }
+  .comment-search-input { flex: 1 1 180px; width: auto; }
+  /* 手机端留言管理改为单列，保证窄屏下留言内容与操作按钮清晰可点。 */
+  .comment-admin-list { grid-template-columns: minmax(0, 1fr); }
+  .page-head h1 { font-size: 22px; }
+  /* 手机端七段胶囊切换：占满内容宽度并收紧每项字号与左右内边距，七项均分不溢出屏幕；较长文字允许换行居中显示。 */
+  .settings-pill { width: 100%; }
+  .settings-pill-link { padding: 5px 0; font-size: 9px; line-height: 1.25; text-align: center; white-space: normal; word-break: break-all; }
+  /* 手机端邮件预览高度略降，避免纵向占用过长，内部仍可滚动查看完整邮件。 */
+  .mail-preview-frame { height: 400px; }
+}
+
+/* 小屏手机（640px 以下）：服务器状态网格改为单列，标题右侧刷新提示允许换行并靠右对齐，避免横向溢出。 */
+@media (max-width: 640px) {
+  .server-status-grid { grid-template-columns: minmax(0, 1fr); }
+  .server-status-refresh { white-space: normal; text-align: right; }
+}
+
+/* ========== 19. 减少动效偏好 ========== */
+/* 用户要求减少动效时关闭过渡与动画。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,214 @@
+/*
+ * Banqiao 安装向导样式表。
+ * 设计：海蓝 #3c6694 + 珍珠白 #f4f4f4 配色的磨砂透明玻璃卡片，无彩色光晕、无装饰图片，居中窄版布局。
+ */
+
+/* 全局盒模型与字体：统一宽度计算方式，使用系统中文字体栈。 */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* 页面基础：珍珠白背景与深灰蓝正文，保证安装页清爽可读。 */
+body {
+  margin: 0;
+  background: #f4f4f4;
+  color: #22323f;
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* 安装容器：限制最大宽度并居中，上下留白保持呼吸感。 */
+.install-shell {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 48px 0 72px;
+}
+
+/* 页头：标题区居中，与卡片保持间距。 */
+.install-head { text-align: center; margin-bottom: 28px; }
+
+/* 眉题：小号大写间距字，标识产品名称。 */
+.install-kicker {
+  margin: 0 0 8px;
+  color: #6b7b88;
+  font-size: 12px;
+  letter-spacing: .14em;
+}
+
+/* 主标题：每页唯一 h1。 */
+.install-head h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: .04em; }
+
+/* 副标题：说明安装步骤。 */
+.install-sub { margin: 0; color: #6b7b88; }
+
+/* 液态玻璃卡片本体：只负责布局、圆角与独立层叠上下文，不直接绘制背景、滤镜或投影，避免成为后代元素采样的 backdrop root。 */
+.install-card {
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 20px;
+  padding: 26px 28px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 玻璃层（::before）：低不透明度珍珠白/海蓝双层渐变底、1.5px 白色内圈 + 上下内高光、1px 海蓝外沿、近距悬浮影 + 海蓝柔影与 18px 背景模糊；不使用 SVG 折射滤镜。 */
+.install-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, .58) 0%, rgba(244, 244, 244, .34) 46%, rgba(244, 244, 244, .2) 100%),
+    linear-gradient(180deg, rgba(60, 102, 148, .12) 0%, rgba(60, 102, 148, .05) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, .72),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(60, 102, 148, .12),
+    0 0 0 1px rgba(60, 102, 148, .16),
+    0 2px 8px rgba(60, 102, 148, .16),
+    0 18px 44px -16px rgba(60, 102, 148, .26);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  will-change: backdrop-filter;
+}
+
+/* 卡片二级标题：小号加粗，左侧短竖线作为视觉锚点。 */
+.install-card h2 {
+  margin: 0 0 16px;
+  padding-left: 12px;
+  border-left: 3px solid #3c6694;
+  font-size: 17px;
+}
+
+/* 环境检测列表：去除默认列表样式。 */
+.req-list { margin: 0; padding: 0; list-style: none; }
+
+/* 检测项：三列布局（状态点、名称、结论）。 */
+.req-list li {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(60, 102, 148, .08);
+}
+
+/* 最后一项去掉底部分隔线。 */
+.req-list li:last-child { border-bottom: 0; }
+
+/* 状态圆点：默认灰色。 */
+.req-dot { width: 9px; height: 9px; border-radius: 50%; background: #b9c3cb; }
+
+/* 通过项圆点：使用海蓝，而非高饱和绿色。 */
+.req-list li.is-ok .req-dot { background: #3c6694; }
+
+/* 未通过项圆点：使用深红色提示。 */
+.req-list li.is-bad .req-dot { background: #a33a3a; }
+
+/* 结论文字：加粗，未通过时变红。 */
+.req-list li strong { font-size: 13px; }
+.req-list li.is-bad strong { color: #a33a3a; }
+
+/* 说明文字与提示：弱化颜色、小字号。 */
+.install-note, .hint, .install-tip { margin: 10px 0 0; color: #6b7b88; font-size: 13px; }
+
+/* 错误卡片：左侧红色描边强调。 */
+.install-errors { border-color: rgba(163, 58, 58, .35); }
+.install-errors h2 { border-left-color: #a33a3a; }
+.install-errors ul { margin: 0; padding-left: 20px; color: #8a2f2f; }
+
+/* 表单网格：两列等宽，窄屏自动单列。 */
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  margin-bottom: 26px;
+}
+
+/* 字段容器：纵向排列标签、控件与提示。 */
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+/* 字段标签：加粗小字。 */
+.field label { font-size: 13px; font-weight: 600; }
+
+/* 输入框：圆角、海蓝细边框、珍珠白半透明底；聚焦时用海蓝描边与柔和外圈。 */
+.field input {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid rgba(60, 102, 148, .2);
+  border-radius: 12px;
+  background: rgba(244, 244, 244, .62);
+  color: #22323f;
+  font: inherit;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+/* 输入框悬停：边框略微加深。 */
+.field input:hover { border-color: rgba(60, 102, 148, .4); }
+
+/* 输入框聚焦：键盘可见焦点，外圈为海蓝半透明阴影。 */
+.field input:focus {
+  outline: none;
+  border-color: #3c6694;
+  box-shadow: 0 0 0 3px rgba(60, 102, 148, .16);
+}
+
+/* 按钮基础：胶囊形、居中、无下划线。 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  border: 1px solid rgba(60, 102, 148, .3);
+  border-radius: 999px;
+  background: rgba(244, 244, 244, .7);
+  color: #22323f;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .72), 0 2px 8px rgba(60, 102, 148, .14);
+  transition: transform .18s ease, background-color .2s ease, border-color .2s ease, scale .36s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+/* 按钮悬停：轻微上浮并微鼓。 */
+.btn:hover { transform: translateY(-1px); scale: 1.03; border-color: #3c6694; }
+
+/* 按钮按下：压扁回弹，形成 Q 弹手感。 */
+.btn:active { scale: .96; }
+
+/* 按钮聚焦：可见焦点圈。 */
+.btn:focus-visible { outline: 2px solid #3c6694; outline-offset: 2px; }
+
+/* 主按钮：海蓝底、珍珠白字，保留顶部内高光与海蓝柔影。 */
+.btn-primary { background: #3c6694; border-color: #3c6694; color: #f4f4f4; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 14px rgba(60, 102, 148, .24); }
+
+/* 主按钮悬停：略微加深底色。 */
+.btn-primary:hover { background: #2f547e; border-color: #2f547e; color: #f4f4f4; }
+
+/* 禁用按钮：降低透明度并禁止交互。 */
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* 操作区：按钮居中。 */
+.install-actions { margin: 22px 0 0; text-align: center; }
+
+/* 完成页链接列表：横向排列并居中。 */
+.install-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+
+/* 行内代码：海蓝浅底，避免刺眼。 */
+code { padding: 2px 6px; border-radius: 6px; background: rgba(60, 102, 148, .1); font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+
+/* 响应式：手机端字段改单列、卡片内边距收窄。 */
+@media (max-width: 640px) {
+  .install-shell { padding-top: 28px; }
+  .field-grid { grid-template-columns: 1fr; }
+  .install-card { padding: 20px 18px; }
+}
+
+/* 减少动效偏好：关闭所有过渡效果。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
